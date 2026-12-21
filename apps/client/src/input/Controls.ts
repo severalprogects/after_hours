@@ -12,7 +12,7 @@ const keys: Set<string> = new Set([
     'Space',
 ]);
 
-/** Поддерживает клавиатуру и одновременные нажатия на экранные кнопки. */
+/** Отслеживает клавиши по физическому коду независимо от раскладки. */
 export class Controls {
     private readonly held: Set<string> = new Set();
     private readonly abort: AbortController = new AbortController();
@@ -37,27 +37,6 @@ export class Controls {
             options,
         );
         window.addEventListener('blur', (): void => this.held.clear(), options);
-        this.touch(options);
-    }
-    private touch(options: AddEventListenerOptions): void {
-        for (const button of document.querySelectorAll<HTMLButtonElement>('[data-key]')) {
-            const key: string = button.dataset.key ?? '';
-            button.addEventListener(
-                'pointerdown',
-                (e: PointerEvent): void => {
-                    button.setPointerCapture(e.pointerId);
-                    this.held.add(key);
-                },
-                options,
-            );
-            button.addEventListener(
-                'lostpointercapture',
-                (): void => {
-                    this.held.delete(key);
-                },
-                options,
-            );
-        }
     }
 
     /** Встречные нажатия компенсируются. */

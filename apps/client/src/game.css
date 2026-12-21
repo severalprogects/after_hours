@@ -3,7 +3,6 @@
 }
 .choices,
 .progress,
-.touch,
 #standings li {
     display: flex;
     gap: 14px;
@@ -74,7 +73,6 @@ body:has(#game:not([hidden])) {
     isolation: isolate;
 }
 #scene {
-    touch-action: none;
     outline: none;
     display: block;
 }
@@ -185,9 +183,6 @@ body:has(#game:not([hidden])) {
     font-size: 11px;
     opacity: 0.84;
 }
-.touch {
-    display: none;
-}
 #results article {
     width: min(88vw, 490px);
     padding: 40px 0;
@@ -211,54 +206,6 @@ h2 {
 }
 #standings span {
     color: #67ffce;
-}
-@media (pointer: coarse), (max-width: 700px) {
-    .touch {
-        display: flex;
-        position: absolute;
-        left: 4vw;
-        right: 4vw;
-        bottom: 3vh;
-        pointer-events: auto;
-        touch-action: none;
-        user-select: none;
-        gap: 10px;
-    }
-    .touch button {
-        width: clamp(55px, 14vw, 90px);
-        height: clamp(60px, 14vw, 90px);
-        font-size: 26px;
-        background: #19162cbf;
-        border: 1px solid #fff5;
-        color: #fff;
-        touch-action: none;
-        padding: 0;
-    }
-    .touch button:last-child {
-        background: #29ffa7;
-        color: #100d23;
-    }
-    .touch button:nth-child(3) {
-        margin-left: auto;
-    }
-    .hint {
-        display: none;
-    }
-    #map,
-    .gauge {
-        bottom: calc(5vh + 77px);
-    }
-    .progress div {
-        font-size: 9px;
-    }
-    #exit {
-        padding: 7px 10px;
-        font-size: 12px;
-    }
-    #remaining {
-        top: 18%;
-        font-size: 15px;
-    }
 }
 @font-face {
     font-family: Grid;
