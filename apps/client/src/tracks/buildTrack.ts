@@ -36,6 +36,7 @@ function road(palette: Palette, track: TrackId): void {
     data.applyToMesh(mesh);
     const material: StandardMaterial = palette.paint('+#ffffff');
     material.backFaceCulling = false;
+    material.emissiveColor.set(0, 0, 0);
     material.emissiveTexture = texture(palette.scene, 'asphalt', asphalt);
     mesh.material = material;
 }
@@ -73,6 +74,7 @@ function rails(palette: Palette, track: TrackId, parts: Mesh[]): void {
 
 function windowsMaterial(palette: Palette): StandardMaterial {
     const windows: StandardMaterial = palette.paint('+#fefeff');
+    windows.emissiveColor.set(0, 0, 0);
     windows.emissiveTexture = texture(
         palette.scene,
         'windows',
@@ -170,6 +172,7 @@ export function buildTrack(palette: Palette, track: TrackId): void {
 function buildBanner(palette: Palette): void {
     const banner: Mesh = palette.box([19.9, 1.66, 0.48], [0, 6.64, 0], '#0d0c21');
     const title: StandardMaterial = palette.paint('+#fffefe');
+    title.emissiveColor.set(0, 0, 0);
     title.emissiveTexture = texture(
         palette.scene,
         'title',
