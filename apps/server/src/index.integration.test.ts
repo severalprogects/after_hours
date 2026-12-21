@@ -147,3 +147,75 @@ test('Из двух одновременных заявок на последн�
     ]);
     expect(replies).toContainEqual({ type: 'ERROR', reason: 'ROOM_FULL' });
 });
+
+test('Повтор входа не создаёт место, обрыв сохраняет состав и передаёт права', async (): Promise<void> => {
+    const host: Client = await join();
+    const guest: Client = await join(host.room.code);
+    const duplicate: EventData = await send(guest.socket, { type: 'JOIN', name: 'Повтор' });
+    expect(duplicate).toEqual({ type: 'ROOM_STATE', room: guest.room });
+    const waiting: Promise<Lobby> = state(guest.socket);
+    host.socket.send(encode({ type: 'PLAYER_READY', ready: true }));
+    const ready: Lobby = await waiting;
+    expect(ready.players[0]?.ready).toBe(true);
+    expect(ready.players[1]?.ready).toBe(false);
+    expect(JSON.stringify(ready)).not.toContain(host.session.token);
+    const offline: Promise<Lobby> = state(guest.socket);
+    host.socket.close(1000);
+    const room: Lobby = await offline;
+    expect(room.ownerId).toBe(guest.session.playerId);
+    expect(room.players[0]).toMatchObject({ connected: false, ready: false });
+    const back: Client = await join(room.code, host.session);
+    expect(back.session).toEqual(host.session);
+    expect(back.room.players).toHaveLength(2);
+    expect(back.room.players[0]).toMatchObject({ connected: true, id: host.session.playerId });
+    expect(back.room.ownerId).toBe(guest.session.playerId);
+});
+
+test('Подмена ключа не вытесняет игрока, возврат переводит его на один сокет', async (): Promise<void> => {
+    const host: Client = await join();
+    const code: string = host.room.code;
+    const fake: Session = { playerId: host.session.playerId, token: crypto.randomUUID() };
+    expect(await send(await open(code), { type: 'RESUME', session: fake })).toEqual({
+        type: 'ERROR',
+        reason: 'INVALID_SESSION',
+    });
+    const old: Promise<EventData> = next(host.socket);
+    const back: Client = await join(code, host.session);
+    expect(await old).toEqual({ type: 'ERROR', reason: 'SESSION_REPLACED' });
+    expect(back.room.players).toHaveLength(1);
+    const active: Promise<Lobby> = state(back.socket);
+    back.socket.send(encode({ type: 'PLAYER_READY', ready: true }));
+    expect((await active).players[0]).toMatchObject({ connected: true, ready: true });
+});
+
+test('Выход отзывает ключ, а до входа нельзя назначить готовность', async (): Promise<void> => {
+    const host: Client = await join();
+    const guest: Client = await join(host.room.code);
+    const left: Promise<Lobby> = state(guest.socket);
+    host.socket.send(encode({ type: 'LEAVE' }));
+    expect((await left).ownerId).toBe(guest.session.playerId);
+    const code: string = guest.room.code;
+    expect(await send(await open(code), { type: 'RESUME', session: host.session })).toEqual({
+        type: 'ERROR',
+        reason: 'INVALID_SESSION',
+    });
+    expect(await send(await open(code), { type: 'PLAYER_READY', ready: true })).toEqual({
+        type: 'ERROR',
+        reason: 'INVALID_MESSAGE',
+    });
+});
+
+test('Сервер сообщает о несовместимой версии, повреждённый пакет не занимает место', async (): Promise<void> => {
+    const host: Client = await join();
+    for (const raw of ['{', JSON.stringify({ version: 1, data: {} })]) {
+        const socket: WebSocket = await open(host.room.code);
+        const reply: Promise<EventData> = next(socket);
+        socket.send(raw);
+        expect(await reply).toEqual({
+            type: 'ERROR',
+            reason: raw === '{' ? 'INVALID_MESSAGE' : 'VERSION_MISMATCH',
+        });
+    }
+    const guest: Client = await join(host.room.code);
+    expect(guest.room.players).toHaveLength(2);
+});
