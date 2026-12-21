@@ -1,0 +1,227 @@
+:root {
+    background: #090a16;
+    color: #faf7f7;
+    font:
+        16px system-ui,
+        sans-serif;
+    color-scheme: dark;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+}
+main {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    padding: clamp(22px, 5vh, 56px) 9vw;
+}
+header,
+footer,
+.kicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    font-weight: 650;
+}
+.mark {
+    width: 36px;
+    height: 18px;
+    transform: skew(-25deg);
+    background: repeating-linear-gradient(90deg, #ff7154 0 8px, transparent 8px 12px);
+}
+.art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: radial-gradient(
+        ellipse at 73% 54%,
+        #fe7146 0,
+        #842447 13%,
+        #34204a 32%,
+        #141631 53%,
+        #080916 86%
+    );
+    overflow: hidden;
+}
+.art:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #080916 1%, #080916cc 27%, transparent 63%);
+}
+.sun {
+    position: absolute;
+    bottom: 41%;
+    left: 73%;
+    transform: translateX(-50%);
+    width: min(32vw, 48vh);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(#ffdb89, #ff7547 53%, #ed4978);
+    mask:
+        linear-gradient(#000 42%, transparent 42%),
+        repeating-linear-gradient(#000 0 7%, transparent 7% 8%);
+}
+.horizon {
+    position: absolute;
+    top: 38%;
+    width: 100%;
+    height: 24%;
+    background: linear-gradient(180deg, #342041, #140f23);
+    clip-path: polygon(
+        0 0,
+        30% 20%,
+        43% 42%,
+        51% 31%,
+        55% 47%,
+        59% 42%,
+        67% 73%,
+        73% 86%,
+        78% 64%,
+        80% 66%,
+        89% 24%,
+        92% 43%,
+        100% 12%,
+        100% 100%,
+        0 100%
+    );
+}
+.road {
+    position: absolute;
+    width: 100%;
+    height: 42%;
+    top: 60%;
+    background: linear-gradient(180deg, #26122a, #080916 58%);
+}
+.road:before,
+.road:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(72% 0, 74% 0, 112% 100%, 22% 100%);
+    background: linear-gradient(180deg, #df5179, #522651 54%, #121123);
+}
+.road:after {
+    clip-path: polygon(72.1% 0, 73.9% 0, 110% 100%, 24% 100%);
+    background:
+        linear-gradient(175deg, #ee755088, transparent 32%),
+        repeating-conic-gradient(from 178deg at 73% -2%, #151229 0 16deg, #93465a 16deg 16.5deg);
+}
+section {
+    max-width: 370px;
+    width: 100%;
+    margin: 42px 0 16px;
+}
+.kicker {
+    color: #ff9372;
+}
+h1 {
+    font:
+        italic 1000 clamp(64px, min(10vw, 14vh), 150px)/0.82 system-ui,
+        sans-serif;
+    letter-spacing: -0.075em;
+    margin: 22px 0 44px -0.045em;
+    text-transform: uppercase;
+}
+em {
+    color: #ff765d;
+}
+button,
+input {
+    padding: 15px 18px;
+    width: 100%;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 700;
+}
+button {
+    background: #ff795e;
+    border: 0;
+    color: #120d19;
+    cursor: pointer;
+}
+button:hover {
+    filter: brightness(1.12);
+}
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #ffe8ac;
+    outline-offset: 3px;
+}
+button span {
+    float: right;
+}
+.enter,
+.stats {
+    margin: 12px 0;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+}
+.enter button {
+    width: auto;
+}
+input,
+.secondary {
+    border: 1px solid #ffffff3a;
+    background: #131427;
+    color: #fff;
+}
+input {
+    min-width: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+input::placeholder {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+    color: #aeabbf;
+}
+.stats,
+p {
+    font-size: 14px;
+    color: #c8c5d4;
+}
+strong {
+    font-size: 25px;
+    display: block;
+    letter-spacing: 0.07em;
+    color: white;
+}
+p {
+    min-height: 44px;
+}
+footer {
+    font-size: 10px;
+    color: #a9a7bd;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+@media (max-width: 700px) {
+    main {
+        padding: 28px 7vw;
+    }
+    .sun {
+        width: 46vw;
+        left: 80%;
+    }
+    .art:after {
+        background:
+            linear-gradient(90deg, #090a16dd, transparent),
+            linear-gradient(transparent 25%, #090a1688 55%, #090a16);
+    }
+    h1 {
+        font-size: clamp(62px, 15vw, 90px);
+    }
+}

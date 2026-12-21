@@ -1,7 +1,7 @@
 # Как участвовать в разработке
 
 Проект `after_hours` ведёт [severalprogects](https://github.com/severalprogects).
-Описание ниже задаёт порядок работы после инициализации репозитория и CI.
+Начните с [установки зависимостей и запуска стенда](docs/development/getting_started.md).
 
 1. Создайте короткоживущую ветку от `main` под одну задачу. См. [правила ветвления](docs/development/branching.md).
 2. Изучите [границы модулей](docs/architecture/overview.md) и [стиль кода](docs/development/code_style.md).

@@ -1,0 +1,54 @@
+{
+    "name": "after_hours",
+    "version": "0.0.0",
+    "private": true,
+    "license": "MIT",
+    "type": "module",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/severalprogects/after_hours.git"
+    },
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "engines": {
+        "node": ">=24.12.0 <25",
+        "npm": ">=11"
+    },
+    "packageManager": "npm@11.6.2",
+    "scripts": {
+        "dev": "concurrently -k -n worker,client \"npm run dev:server\" \"npm run dev:client\"",
+        "dev:server": "wrangler dev --local --ip 127.0.0.1 --port 8787 --config apps/server/wrangler.json",
+        "dev:client": "vite apps/client --host 127.0.0.1 --port 5173 --strictPort",
+        "build:client": "vite build apps/client && node tools/build/writeNotices.ts",
+        "build:server": "wrangler deploy --dry-run --config apps/server/wrangler.json --outdir ../../dist/server",
+        "build": "npm run validate:assets && npm run build:client && npm run build:server",
+        "typecheck": "tsc -p tsconfig.json && tsc -p apps/client && tsc -p apps/server",
+        "lint": "eslint apps packages tools *.ts && depcruise apps packages --config .dependency-cruiser.cjs",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "validate:assets": "node tools/validate_assets/validateAssets.ts",
+        "validate:commits": "node tools/validate_commits/checkRange.ts",
+        "test:unit": "vitest run --project unit",
+        "test:integration": "vitest run --project integration --project worker",
+        "test": "vitest run",
+        "coverage": "vitest run --coverage",
+        "check": "npm run format:check && npm run lint && npm run typecheck && npm run coverage && npm run build"
+    },
+    "devDependencies": {
+        "@cloudflare/vitest-plugin": "1.13.0",
+        "@cloudflare/workers-types": "5.20261217.1",
+        "@types/node": "^24.0.0",
+        "@vitest/coverage-istanbul": "5.1.2",
+        "concurrently": "^9.2.1",
+        "dependency-cruiser": "18.9.1",
+        "eslint": "10.17.0",
+        "prettier": "3.10.3",
+        "typescript": "~6.0.0",
+        "typescript-eslint": "8.76.0",
+        "vite": "8.4.4",
+        "vitest": "5.1.2",
+        "wrangler": "4.176.0"
+    }
+}
