@@ -1,0 +1,12 @@
+{
+    "name": "@after-hours/server",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@after-hours/shared": "*",
+        "@after-hours/protocol": "*",
+        "@after-hours/content": "*",
+        "@after-hours/game-rules": "*"
+    }
+}

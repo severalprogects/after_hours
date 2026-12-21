@@ -1,0 +1,15 @@
+{
+    "name": "@after-hours/client",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@after-hours/shared": "*",
+        "@after-hours/protocol": "*",
+        "@after-hours/content": "*",
+        "@after-hours/game-rules": "*",
+        "@babylonjs/core": "9.40.0",
+        "@babylonjs/loaders": "9.40.0",
+        "@babylonjs/havok": "1.3.14"
+    }
+}
