@@ -4,10 +4,12 @@
 Один игрок создаёт комнату, остальные присоединяются по коду. После выбора машин
 все стартуют вместе. Для тренировки можно проехать трассу одному.
 
-**Сейчас доступно сетевое лобби.** Можно войти по коду, видеть участников
-и их готовность, а после обрыва вернуть своё место в течение 30 секунд.
-Гоночная сцена, машины, трассы и заезды
-войдут в следующие [этапы разработки](docs/roadmap.md).
+**Играбельный прототип для компьютера.** Два купе, Pulse GT и Vector R,
+и два маршрута, «Ночной причал» и «Залив». В меню можно выбрать крупный или
+мелкий пиксель. Машины, дорога и камера работают в 3D на Babylon.js с Havok.
+Планы по контенту и выпуску собраны в [дорожной карте](docs/roadmap.md).
+
+![Две машины на старте](docs/development/images/race.png)
 
 ## Быстрый запуск
 
@@ -19,12 +21,16 @@ npm run dev
 ```
 
 Откройте [локальный стенд](http://127.0.0.1:5173) в двух вкладках.
-Укажите ник в каждой вкладке. В первой создайте комнату, во второй введите её код. Обе покажут `2 / 6`.
+Нажмите «Старт» и укажите ник. В первой вкладке создайте комнату, во второй
+введите её код. Нажмите «Я готов» в обеих вкладках и запустите гонку из первой.
+Для тренировки достаточно создать комнату одному и подтвердить готовность.
+
+Управляйте машиной с помощью **WASD** или **стрелок**. **Пробел** включает тормоз.
 Для локальной проверки не нужен аккаунт Cloudflare.
 
 [Запуск и проверка проекта](docs/development/getting_started.md) · [Проверки GitHub Actions](.github/workflows/ci.yml)
 
-![Экран подключения к комнате](docs/development/images/connection.png)
+![Главное меню](docs/development/images/menu.png)
 
 ## Первая версия
 
@@ -38,7 +44,7 @@ npm run dev
 
 | Задача | Документы |
 | --- | --- |
-| Понять игру | [Концепция](docs/game/concept.md) · [Игровой процесс](docs/game/gameplay.md) · [Правила гонки](docs/game/race_rules.md) · [Комнаты](docs/game/multiplayer.md) |
+| Понять игру | [Концепция](docs/game/concept.md) · [Графика](docs/game/art_direction.md) · [Игровой процесс](docs/game/gameplay.md) · [Правила гонки](docs/game/race_rules.md) · [Комнаты](docs/game/multiplayer.md) |
 | Разобраться в коде | [Структура](docs/architecture/overview.md) · [Клиент](docs/architecture/client.md) · [Сервер](docs/architecture/server.md) · [Сеть](docs/architecture/networking.md) · [Состояния](docs/architecture/state_machine.md) |
 | Добавить контент | [Каталог ресурсов](docs/architecture/resources.md) · [Автомобиль](docs/content/adding_car.md) · [Трасса](docs/content/adding_track.md) · [Требования к моделям](docs/content/model_requirements.md) |
 | Внести изменение | [Начало работы](docs/development/getting_started.md) · [Правила участия](CONTRIBUTING.md) · [Стиль кода](docs/development/code_style.md) · [Тесты](docs/development/testing.md) |
