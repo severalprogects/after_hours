@@ -152,7 +152,7 @@ test('Повтор входа не создаёт место, обрыв сох�
     const host: Client = await join();
     const guest: Client = await join(host.room.code);
     const duplicate: EventData = await send(guest.socket, { type: 'JOIN', name: 'Повтор' });
-    expect(duplicate).toEqual({ type: 'ROOM_STATE', room: guest.room });
+    expect(duplicate).toMatchObject({ type: 'ROOM_STATE', room: guest.room });
     const waiting: Promise<Lobby> = state(guest.socket);
     host.socket.send(encode({ type: 'PLAYER_READY', ready: true }));
     const ready: Lobby = await waiting;
@@ -218,4 +218,41 @@ test('Сервер сообщает о несовместимой версии, 
     }
     const guest: Client = await join(host.room.code);
     expect(guest.room.players).toHaveLength(2);
+});
+
+async function recover(host: Client): Promise<Extract<EventData, { type: 'ROOM_STATE' }>> {
+    const resumed: WebSocket = await open(host.room.code);
+    await send(resumed, { type: 'RESUME', session: host.session });
+    const snapshot: EventData = await next(resumed);
+    if (snapshot.type !== 'ROOM_STATE') {
+        throw new Error('Нет состояния после возврата.');
+    }
+    return snapshot;
+}
+test('Worker назначает общий старт и не принимает нового игрока во время заезда', async (): Promise<void> => {
+    const host: Client = await join();
+    const socket: WebSocket = host.socket;
+    await send(socket, { type: 'PLAYER_READY', ready: true });
+    const loading: EventData = await send(socket, { type: 'START' });
+    if (loading.type !== 'ROOM_STATE' || !loading.game.race) {
+        throw new Error('Загрузка не началась.');
+    }
+    expect(loading.game.race.startAt).toBeNull();
+    const raceId: string = loading.game.race.id;
+    const started: EventData = await send(socket, { type: 'LOADED', raceId });
+    if (started.type !== 'ROOM_STATE' || !started.game.race) {
+        throw new Error('Нет отсчёта старта.');
+    }
+    expect(started.game.race.startAt).toBeGreaterThanOrEqual(started.at + 2900);
+    const guest: WebSocket = await open(host.room.code);
+    expect(await send(guest, { type: 'JOIN', name: 'Поздний вход' })).toEqual({
+        type: 'ERROR',
+        reason: 'RACE_BUSY',
+    });
+    socket.send(encode({ type: 'MOVE', seq: 1, raceId, pose: { x: -3, z: 1, yaw: 0, speed: 12 } }));
+    const reply: EventData = await send(socket, { type: 'PING', time: 123 });
+    expect(reply).toMatchObject({ type: 'PONG', time: 123 });
+    const snapshot: Extract<EventData, { type: 'ROOM_STATE' }> = await recover(host);
+    expect(snapshot.game.race?.drivers[0]?.seq).toBe(0);
+    expect(snapshot.game.race?.startAt).toBe(started.game.race.startAt);
 });

@@ -1,3 +1,8 @@
+import { RaceScreen } from './ui/RaceScreen';
+import { element } from './ui/element';
+import type { Command, Match } from '@after-hours/protocol';
+import type { RaceState } from '@after-hours/shared';
+import { Menu } from './ui/Menu';
 import { readiness } from './ui/readiness';
 import {
     playerNameSchema,
@@ -9,6 +14,7 @@ import {
 import { RoomConnection, type RoomView } from './network/RoomConnection';
 
 const messages: Record<Refusal | 'LEFT' | 'OFFLINE', string> = {
+    RACE_BUSY: 'В комнате уже идёт заезд. Дождись возвращения в лобби.',
     ROOM_NOT_FOUND: 'Комната не найдена. Проверь код приглашения.',
     ROOM_FULL: 'Комната заполнена. Все шесть мест заняты.',
     INVALID_SESSION: 'Сеанс истёк. Войди в комнату заново.',
@@ -20,15 +26,6 @@ const messages: Record<Refusal | 'LEFT' | 'OFFLINE', string> = {
     LEFT: 'Ты вышел из комнаты.',
 };
 
-function element<T extends HTMLElement>(id: string): T {
-    const value: HTMLElement | null = document.getElementById(id);
-    if (!value) {
-        throw new Error('Отсутствует элемент ' + id);
-    }
-    // Тип элемента определён разметкой index.html.
-    return value as T;
-}
-
 /** Показывает состав и готовность только по подтверждённому сервером состоянию. */
 export class RoomPanel implements RoomView {
     private readonly form: HTMLFormElement = element('join');
@@ -38,10 +35,37 @@ export class RoomPanel implements RoomView {
     private readonly status: HTMLElement = element('status');
     private readonly active: HTMLElement = element('active');
     private readonly connection: RoomConnection = new RoomConnection(this);
+    private readonly screen: RaceScreen = new RaceScreen((command: Command): void =>
+        this.connection.send(command),
+    );
+    private readonly car: HTMLSelectElement = element('car');
+    private readonly track: HTMLSelectElement = element('track');
+    private readonly launch: HTMLButtonElement = element('launch');
     private confirmed: boolean = false;
+    private readonly menu: Menu = new Menu();
+    private entered: string | null = null;
 
     /** Связывает форму с сетевой комнатой и восстанавливает вкладку. */
     public start(): void {
+        this.menu.start();
+        this.setupChoices();
+        this.setupForm();
+    }
+    private setupChoices(): void {
+        this.car.onchange = (): void =>
+            this.connection.send({
+                type: 'SELECT_CAR',
+                car: this.car.value === 'pulse' ? 'pulse' : 'vector',
+            });
+        this.track.onchange = (): void =>
+            this.connection.send({
+                type: 'SELECT_TRACK',
+                track: this.track.value === 'pier' ? 'pier' : 'bay',
+            });
+        this.launch.onclick = (): void => this.connection.send({ type: 'START' });
+        element('exit').onclick = (): void => this.connection.leave();
+    }
+    private setupForm(): void {
         this.name.value = localStorage.getItem('after_hours.nickname') ?? '';
         element('create').onclick = (): void => this.enter(true);
         this.form.onsubmit = (event: SubmitEvent): void => {
@@ -62,6 +86,7 @@ export class RoomPanel implements RoomView {
 
     /** Запрещает повторный вход, пока нет ответа на первый запрос. */
     public pending(retry: boolean): void {
+        this.screen.close();
         this.disable(true);
         this.status.textContent = retry ? 'Восстанавливаем соединение…' : 'Подключаемся…';
     }
@@ -69,15 +94,47 @@ export class RoomPanel implements RoomView {
     /** Возвращает доступ к форме при отказе или выходе. */
     public failed(reason: Refusal | 'OFFLINE' | 'LEFT'): void {
         this.disable(false);
+        this.screen.close();
+        this.menu.open('join');
+        this.entered = null;
         this.active.hidden = true;
         this.form.hidden = false;
-        element('title').hidden = false;
+        element('title').hidden = true;
         this.status.textContent = messages[reason];
     }
 
     /** Строит список из безопасных текстовых узлов, различая себя и владельца. */
-    public show(room: Lobby, id: string): void {
+    public show(room: Lobby, id: string, game: Match): void {
+        if (game.race) {
+            this.screen.show(game.race, id, room.ownerId === id);
+            return;
+        }
+        this.screen.close();
+        if (this.entered !== id) {
+            this.entered = id;
+            this.menu.open('active');
+            if (!game.choices[id] && this.menu.selected !== 'pulse') {
+                this.connection.send({ type: 'SELECT_CAR', car: this.menu.selected });
+            }
+        }
+        this.car.value = game.choices[id] ?? 'pulse';
+        this.menu.choose(game.choices[id] ?? 'pulse');
+        this.menu.map(game.track);
+        this.updateControls(room, id, game);
         this.disable(false);
+        this.renderRoster(room, id);
+    }
+    private updateControls(room: Lobby, id: string, game: Match): void {
+        this.track.value = game.track;
+        this.track.disabled = room.ownerId !== id;
+        this.launch.hidden = room.ownerId !== id;
+        this.launch.textContent = room.players.length === 1 ? 'Начать тренировку' : 'Начать заезд';
+        this.launch.disabled = !room.players.every(
+            (member: Member): boolean => member.connected && member.ready,
+        );
+    }
+
+    private renderRoster(room: Lobby, id: string): void {
         this.active.hidden = false;
         this.form.hidden = true;
         element('title').hidden = true;
@@ -96,6 +153,14 @@ export class RoomPanel implements RoomView {
         this.status.textContent = readiness(room.players);
     }
 
+    /** Уточняет расхождение с серверными часами. */
+    public clock(at: number, sent?: number): void {
+        this.screen.clock(at, sent);
+    }
+    /** Обновляет модели соперников без перестроения лобби. */
+    public frame(race: RaceState, correct: boolean): void {
+        this.screen.frame(race, correct);
+    }
     private disable(disabled: boolean): void {
         element<HTMLFieldSetElement>('fields').disabled = disabled;
         this.ready.disabled = disabled;

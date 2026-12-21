@@ -5,16 +5,20 @@ import {
     type EventData,
     type Command,
     type Lobby,
+    type Match,
     type Refusal,
 } from '@after-hours/protocol';
+import type { RaceState } from '@after-hours/shared';
 import type { Result } from '@after-hours/shared';
 
-const STORAGE_KEY: string = 'after_hours.session.v2';
+const STORAGE_KEY: string = 'after_hours.session.v3';
 const OPEN_TIMEOUT_MS: number = 7000;
 type Credentials = Extract<EventData, { type: 'SESSION' }>;
 
 export interface RoomView {
-    show(room: Lobby, id: string): void;
+    show(room: Lobby, id: string, game: Match): void;
+    frame(race: RaceState, correct: boolean): void;
+    clock(at: number, sent?: number): void;
     pending(retry: boolean): void;
     failed(reason: Refusal | 'OFFLINE' | 'LEFT'): void;
 }
@@ -64,6 +68,9 @@ export class RoomConnection {
     /** Отправляет команду только через актуальное подключение. */
     public send(command: Command): void {
         if (this.socket?.readyState === WebSocket.OPEN) {
+            if (command.type === 'MOVE' && this.socket.bufferedAmount > 4096) {
+                return;
+            }
             this.socket.send(encode(command));
         }
     }
@@ -139,6 +146,19 @@ export class RoomConnection {
             sessionStorage.setItem(STORAGE_KEY, encode(event));
             return;
         }
+        if (event.type === 'PONG') {
+            this.view.clock(event.at, event.time);
+            return;
+        }
+        if (event.type === 'FRAME') {
+            this.view.frame(event.race, event.correct);
+            return;
+        }
+        this.entered(event);
+    }
+
+    private entered(event: Extract<EventData, { type: 'ROOM_STATE' }>): void {
+        this.view.clock(event.at);
         if (!this.session || this.session.code !== event.room.code) {
             this.stop('INVALID_SESSION');
             return;
@@ -146,7 +166,7 @@ export class RoomConnection {
         window.clearTimeout(this.timer);
         this.deadline = null;
         this.attempts = 0;
-        this.view.show(event.room, this.session.session.playerId);
+        this.view.show(event.room, this.session.session.playerId, event.game);
     }
 
     private retry(): void {

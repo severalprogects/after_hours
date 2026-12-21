@@ -4,20 +4,46 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0a0b17" />
-        <title>After Hours · Игровая комната</title>
+        <title>After Hours · Ночные гонки</title>
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23060c27'/%3E%3Cpath fill='%234affba' d='M4 30L14 10h8L12 30zm14 0l10-20h8L26 30z'/%3E%3C/svg%3E"
+        />
     </head>
     <body>
-        <main>
-            <header><span class="mark" aria-hidden="true"></span> After Hours</header>
-            <div class="art" aria-hidden="true">
-                <div class="sun"></div>
-                <div class="horizon"></div>
-                <div class="road"></div>
-            </div>
+        <main id="menu" data-page="home">
+            <canvas id="skyline" width="512" height="288" aria-hidden="true"></canvas>
+            <canvas id="preview" aria-label="Выбранная машина"></canvas>
             <section>
-                <div class="kicker">01 / Игровая комната</div>
-                <h1 id="title">After<br /><em>Hours</em></h1>
-                <form id="join">
+                <h1 id="title">After<br /><em>Hours</em><i></i></h1>
+                <nav id="home" aria-label="Главное меню">
+                    <button id="play">Старт</button>
+                    <button id="cars">Гараж</button>
+                    <button id="settings">Настройки</button>
+                </nav>
+                <div class="panel" id="garage" hidden>
+                    <h2>Гараж</h2>
+                    <div class="switch">
+                        <button id="previous" aria-label="Предыдущая машина">←</button
+                        ><strong id="model"></strong
+                        ><button id="next" aria-label="Следующая машина">→</button>
+                    </div>
+                    <div id="specs"></div>
+                    <button data-back>Выбрать</button>
+                </div>
+                <div class="panel" id="options" hidden>
+                    <h2>Настройки</h2>
+                    <label
+                        >Графика<select id="resolution">
+                            <option value="pixel">Крупный пиксель · 320p</option>
+                            <option value="high">Мелкий пиксель · 540p</option>
+                        </select></label
+                    >
+                    <p>WASD или стрелки — управление. Пробел — тормоз.</p>
+                    <button data-back>Готово</button>
+                </div>
+                <form class="panel" id="join" hidden>
+                    <h2>Сетевая игра</h2>
                     <fieldset id="fields">
                         <input
                             id="nickname"
@@ -41,20 +67,65 @@
                             <button type="submit" class="secondary">Войти</button>
                         </div>
                     </fieldset>
+                    <button type="button" data-back class="secondary">Назад</button>
                 </form>
-                <div id="active" hidden>
+                <div id="active" class="panel" hidden>
                     <div class="stats">
                         <div>Код комнаты <strong id="key"></strong></div>
                         <div>Участники <strong id="count"></strong></div>
                     </div>
+                    <div class="choices">
+                        <label
+                            >Машина<select id="car">
+                                <option value="pulse">Pulse GT</option>
+                                <option value="vector">Vector R</option>
+                            </select></label
+                        >
+                        <label
+                            >Трасса<select id="track">
+                                <option value="pier">Ночной причал</option>
+                                <option value="bay">Залив</option>
+                            </select></label
+                        >
+                    </div>
+                    <div id="route"></div>
                     <ul id="members" aria-label="Участники комнаты"></ul>
                     <button type="button" id="ready">Я готов</button>
+                    <button id="launch" type="button" hidden disabled>Начать заезд</button>
                     <button id="leave" type="button" class="secondary">Выйти из комнаты</button>
                 </div>
                 <p role="status" id="status">До 6 участников · Без регистрации</p>
             </section>
-            <footer>After Hours <span>•</span> Версия для разработки</footer>
+            <aside id="track-view"><canvas id="course" width="180" height="128"></canvas></aside>
+            <footer id="notice">After Hours · Ночные гонки</footer>
         </main>
+        <div id="game" hidden>
+            <canvas id="scene" aria-label="Гоночная трасса"></canvas>
+            <div id="loading" role="status">Загружаем трассу…</div>
+            <div id="hud" hidden>
+                <div class="progress">
+                    <div>Место<strong id="rank"></strong></div>
+                    <div>Круг<strong id="lap"></strong></div>
+                    <div>Время<strong id="timer"></strong></div>
+                </div>
+                <span id="ping"></span>
+                <div id="countdown"></div>
+                <div id="remaining"></div>
+                <canvas width="320" height="320" id="map" aria-label="Карта трассы"></canvas>
+                <div class="gauge"><b id="speed">0</b> км/ч</div>
+                <div class="hint">WASD или стрелки · Пробел — тормоз</div>
+            </div>
+            <div id="results" hidden>
+                <article>
+                    <div class="kicker">After Hours</div>
+                    <h2>Результаты</h2>
+                    <ol id="standings"></ol>
+                    <button id="rematch">Вернуться в лобби</button>
+                    <p id="await-owner">Ждём возвращения владельца в лобби.</p>
+                </article>
+            </div>
+            <button id="exit" class="secondary">Выйти</button>
+        </div>
         <script type="module" src="/src/main.ts"></script>
     </body>
 </html>

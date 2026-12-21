@@ -1,3 +1,5 @@
+import { RaceControl, type SavedRace } from '../race/RaceControl';
+import { NETWORK_HZ, type MoveResult, type Heat } from '@after-hours/game-rules';
 import { DurableObject } from 'cloudflare:workers';
 import {
     decodeCommand,
@@ -16,17 +18,21 @@ const MAX_CONNECTIONS: number = 16;
 interface SavedRoom {
     code: string;
     roster: RosterData;
+    game: SavedRace;
 }
 
 /** В одном объекте работает одна комната. Изменение состава и выдача места выполняются синхронно. */
 export class LobbyRoom extends DurableObject<unknown> {
     private readonly roster: Roster;
     private code: string;
+    private readonly game: RaceControl;
+    private lastFrame: number = 0;
 
     public constructor(ctx: DurableObjectState, env: unknown) {
         super(ctx, env);
         const saved: SavedRoom | undefined = ctx.storage.kv.get<SavedRoom>('lobby');
         this.roster = new Roster(saved?.roster);
+        this.game = new RaceControl(this.roster, saved?.game);
         this.code = saved?.code ?? '';
         const online: Set<string> = new Set();
         for (const socket of ctx.getWebSockets()) {
@@ -106,6 +112,10 @@ export class LobbyRoom extends DurableObject<unknown> {
     private enter(socket: WebSocket, creating: boolean, command: Command): void {
         let result: Result<Session, Refusal>;
         if (command.type === 'JOIN') {
+            if (this.game.heat) {
+                end(socket, 'RACE_BUSY');
+                return;
+            }
             if (!creating && !this.roster.size) {
                 end(socket, 'ROOM_NOT_FOUND');
                 return;
@@ -145,7 +155,7 @@ export class LobbyRoom extends DurableObject<unknown> {
                 this.remove(socket, true);
                 return;
             case 'PLAYER_READY':
-                if (this.roster.ready(id, command.ready)) {
+                if (!this.game.heat && this.roster.ready(id, command.ready)) {
                     this.publish();
                 }
                 return;
@@ -153,6 +163,59 @@ export class LobbyRoom extends DurableObject<unknown> {
             case 'RESUME':
                 // Повтор первого пакета не должен создавать второе место.
                 this.sendSnapshot(socket);
+                return;
+            case 'PING':
+                socket.send(encode({ type: 'PONG', time: command.time, at: Date.now() }));
+                return;
+            case 'MOVE':
+                this.drive(socket, id, command);
+                return;
+            default:
+                if (this.game.command(id, command)) {
+                    this.publish();
+                }
+        }
+    }
+
+    private drive(
+        socket: WebSocket,
+        id: string,
+        command: Extract<Command, { type: 'MOVE' }>,
+    ): void {
+        const heat: Heat | null = this.game.heat;
+        if (!heat) {
+            return;
+        }
+        const now: number = Date.now();
+        const result: MoveResult = heat.move(id, command, now);
+        if (result === 'ignored') {
+            return;
+        }
+        if (result === 'invalid') {
+            socket.send(encode({ type: 'FRAME', race: heat.race, at: now, correct: true }));
+            return;
+        }
+        if (result === 'gate') {
+            this.save();
+            this.schedule();
+            if (heat.race.finished) {
+                this.publish();
+                return;
+            }
+        }
+        this.broadcastFrame(heat, now);
+    }
+
+    private broadcastFrame(heat: Heat, now: number): void {
+        if (now - this.lastFrame < 1000 / NETWORK_HZ - 4) {
+            return;
+        }
+        this.lastFrame = now;
+        const packet: string = encode({ type: 'FRAME', race: heat.race, at: now, correct: false });
+        for (const other of this.ctx.getWebSockets()) {
+            if (other.readyState === WebSocket.OPEN && peer(other).state === 'joined') {
+                other.send(packet);
+            }
         }
     }
 
@@ -181,13 +244,17 @@ export class LobbyRoom extends DurableObject<unknown> {
                 end(socket, 'TIMEOUT');
             }
         }
-        if (this.roster.expire(now)) {
+        const expired: boolean = this.roster.expire(now);
+        if (expired || this.game.tick(now)) {
             this.publish();
         }
     }
 
     private schedule(): void {
         let deadline: number | null = this.roster.deadline;
+        if (this.game.deadline !== null) {
+            deadline = Math.min(deadline ?? Infinity, this.game.deadline);
+        }
         for (const socket of this.ctx.getWebSockets()) {
             const info: Peer = peer(socket);
             if (info.state === 'pending') {
@@ -206,6 +273,7 @@ export class LobbyRoom extends DurableObject<unknown> {
             this.ctx.storage.kv.put<SavedRoom>('lobby', {
                 code: this.code,
                 roster: this.roster.data,
+                game: this.game.save(),
             });
         } else {
             this.ctx.storage.kv.delete('lobby');
@@ -214,11 +282,19 @@ export class LobbyRoom extends DurableObject<unknown> {
 
     private sendSnapshot(socket: WebSocket): void {
         if (socket.readyState === WebSocket.OPEN && peer(socket).state === 'joined') {
-            socket.send(encode({ type: 'ROOM_STATE', room: this.roster.snapshot(this.code) }));
+            socket.send(
+                encode({
+                    type: 'ROOM_STATE',
+                    room: this.roster.snapshot(this.code),
+                    game: this.game.view(),
+                    at: Date.now(),
+                }),
+            );
         }
     }
 
     private publish(): void {
+        this.game.reconcile(Date.now());
         this.save();
         this.schedule();
         for (const socket of this.ctx.getWebSockets()) {
