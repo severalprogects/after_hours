@@ -28,6 +28,7 @@ function shell(palette: Palette, rings: Section[], color: string): Mesh {
     const normals: number[] = [];
     VertexData.ComputeNormals(positions, indices, normals);
     data.positions = positions;
+    data.uvs = new Float32Array((positions.length / 3) * 2);
     data.indices = indices;
     data.normals = normals;
     data.applyToMesh(mesh);
