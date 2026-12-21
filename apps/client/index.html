@@ -47,14 +47,62 @@
                         <div>Код комнаты <strong id="key"></strong></div>
                         <div>Участники <strong id="count"></strong></div>
                     </div>
+                    <div class="choices">
+                        <label
+                            >Машина<select id="car">
+                                <option value="pulse">Pulse GT</option>
+                                <option value="vector">Vector R</option>
+                            </select></label
+                        >
+                        <label
+                            >Трасса<select id="track">
+                                <option value="pier">Ночной причал</option>
+                                <option value="bay">Залив</option>
+                            </select></label
+                        >
+                    </div>
                     <ul id="members" aria-label="Участники комнаты"></ul>
                     <button type="button" id="ready">Я готов</button>
+                    <button id="launch" type="button" hidden disabled>Начать заезд</button>
                     <button id="leave" type="button" class="secondary">Выйти из комнаты</button>
                 </div>
                 <p role="status" id="status">До 6 участников · Без регистрации</p>
             </section>
             <footer>After Hours <span>•</span> Версия для разработки</footer>
         </main>
+        <div id="game" hidden>
+            <canvas id="scene" aria-label="Гоночная трасса"></canvas>
+            <div id="loading" role="status">Загружаем трассу…</div>
+            <div id="hud" hidden>
+                <div class="progress">
+                    <div>Место<strong id="rank"></strong></div>
+                    <div>Круг<strong id="lap"></strong></div>
+                    <div>Время<strong id="timer"></strong></div>
+                </div>
+                <span id="ping"></span>
+                <div id="countdown"></div>
+                <div id="remaining"></div>
+                <canvas width="320" height="320" id="map" aria-label="Карта трассы"></canvas>
+                <div class="gauge"><b id="speed">0</b> км/ч</div>
+                <div class="hint">WASD или стрелки · Пробел — тормоз</div>
+                <div class="touch">
+                    <button data-key="ArrowLeft" aria-label="Влево">←</button>
+                    <button data-key="ArrowRight" aria-label="Вправо">→</button>
+                    <button data-key="ArrowDown" aria-label="Тормоз и задний ход">↓</button>
+                    <button data-key="ArrowUp" aria-label="Газ">↑</button>
+                </div>
+            </div>
+            <div id="results" hidden>
+                <article>
+                    <div class="kicker">After Hours</div>
+                    <h2>Результаты</h2>
+                    <ol id="standings"></ol>
+                    <button id="rematch">Вернуться в лобби</button>
+                    <p id="await-owner">Ждём возвращения владельца в лобби.</p>
+                </article>
+            </div>
+            <button id="exit" class="secondary">Выйти</button>
+        </div>
         <script type="module" src="/src/main.ts"></script>
     </body>
 </html>
