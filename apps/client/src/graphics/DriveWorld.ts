@@ -29,12 +29,21 @@ export class DriveWorld {
     private readonly controls: Controls = new Controls();
     private readonly opponents: Map<string, RemoteVehicle> = new Map();
     private readonly vehicle: VehiclePhysics;
-    private readonly resize: () => void = (): void => this.engine.resize();
+    private readonly resize: () => void = (): void => {
+        const canvas: HTMLCanvasElement | null = this.engine.getRenderingCanvas();
+        if (canvas) {
+            const height: number =
+                localStorage.getItem('after_hours.resolution') === 'high' ? 540 : 320;
+            this.engine.setHardwareScalingLevel(Math.max(1, canvas.clientHeight / height));
+            this.engine.resize();
+        }
+    };
     private heading: number = 0;
     private enabled: boolean = false;
 
     private constructor(engine: Engine, plugin: HavokPlugin, options: WorldOptions) {
         this.engine = engine;
+        this.resize();
         this.scene = new Scene(engine);
         this.scene.enablePhysics(Vector3.Zero(), plugin);
         this.scene.getPhysicsEngine()?.setTimeStep(1 / PHYSICS_HZ);
@@ -62,13 +71,6 @@ export class DriveWorld {
             locateFile: (): string => wasm,
         });
         const engine: Engine = new Engine(options.canvas, false, { preserveDrawingBuffer: false });
-        engine.setHardwareScalingLevel(
-            Math.max(
-                1,
-                options.canvas.clientHeight /
-                    (localStorage.getItem('after_hours.resolution') === 'high' ? 540 : 320),
-            ),
-        );
         let world: DriveWorld | undefined;
         try {
             world = new DriveWorld(engine, new HavokPlugin(false, module), options);
