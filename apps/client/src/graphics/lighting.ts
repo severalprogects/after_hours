@@ -46,8 +46,27 @@ export function lighting(scene: Scene): void {
         for (let i: number = 0; i < 145; i++) {
             context.fillRect((171 * i) % 512, (i * i * 79) % 185, 0.75, 0.65);
         }
+        horizon(context);
     });
     lightStreet(scene);
+}
+
+function horizon(ctx: CanvasRenderingContext2D): void {
+    for (let x: number = 0; x < 512; x += 8) {
+        const top: number = 182 + Math.round(34 * Math.sin(x * 0.47));
+        ctx.fillStyle = '#101944';
+        ctx.fillRect(x, top, 9, 120);
+        ctx.fillStyle = '#5f6ec6';
+        ctx.fillRect(x, top, 7, 1);
+        if (x % 24 === 0) {
+            ctx.fillRect(x + 3, top - 11, 1, 11);
+        }
+        for (let y: number = top + 4; y < 246; y += 4) {
+            if (Math.sin(x + y * 41) > 0.67) {
+                ctx.fillRect(x + 1, y, 2, 1);
+            }
+        }
+    }
 }
 
 function lightStreet(scene: Scene): void {

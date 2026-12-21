@@ -3,7 +3,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
-import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import type { TrackId, Pose } from '@after-hours/shared';
 import { TRACK_HALF_WIDTH, lane } from '@after-hours/game-rules';
 import { combine, type Palette } from '../graphics/Palette';
@@ -126,7 +126,31 @@ function city(palette: Palette, track: TrackId, parts: Mesh[]): void {
     }
 }
 
+function neon(palette: Palette, label: string, ink: string): StandardMaterial {
+    const sign: StandardMaterial = new StandardMaterial(label, palette.scene);
+    sign.disableLighting = true;
+    sign.emissiveTexture = texture(palette.scene, label, (ctx: CanvasRenderingContext2D): void => {
+        ctx.fillStyle = '#030827';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.scale(2, 1);
+        ctx.lineWidth = 13;
+        ctx.shadowColor = ink;
+        ctx.shadowBlur = 24;
+        ctx.strokeStyle = ink;
+        ctx.strokeRect(17, 14, 222, 484);
+        ctx.fillStyle = ink;
+        ctx.textAlign = 'center';
+        ctx.font = '116px Grid, monospace';
+        for (let i: number = 0; i < label.length; i++) {
+            ctx.fillText(label.charAt(i), 128, 121 + i * 114);
+        }
+    });
+    return sign;
+}
+
 function streetLights(palette: Palette, track: TrackId, parts: Mesh[]): void {
+    const left: StandardMaterial = neon(palette, track === 'pier' ? 'PIER' : 'WAVE', '#9784ff');
+    const right: StandardMaterial = neon(palette, track === 'pier' ? 'CITY' : 'PORT', '#29ffaf');
     for (let i: number = 0; i < 32; i++) {
         for (const side of [-1, 1]) {
             const post: Pose = lane(track, i / 32, side * 10.5);
@@ -136,11 +160,8 @@ function streetLights(palette: Palette, track: TrackId, parts: Mesh[]): void {
             lamp.rotation.y = arm.yaw;
             parts.push(lamp);
             if (i % 3 === 1) {
-                const sign: Mesh = palette.box(
-                    [1.55, 3.4, 0.22],
-                    [post.x, 4, post.z],
-                    side < 0 ? '+#8567ff' : '+#28efb6',
-                );
+                const sign: Mesh = palette.box([1.55, 3.4, 0.22], [post.x, 4, post.z], '#141729');
+                sign.material = side < 0 ? left : right;
                 sign.rotation.y = post.yaw;
                 parts.push(sign);
             }
@@ -167,7 +188,7 @@ export function buildTrack(palette: Palette, track: TrackId): void {
                 palette.box(
                     [0.5, 0.018, 0.5],
                     [i / 2 - 9.25, 0.01, row * 0.5],
-                    (i + row) % 2 ? '+#f8f8f2' : '+#0f0f18',
+                    (i + row) % 2 ? '+#eff6ff' : '+#0f0f18',
                 ),
             );
         }
@@ -193,9 +214,9 @@ function buildBanner(palette: Palette): void {
             context.scale(1, 10);
             context.fillText('START', 256, 40);
             context.fillStyle = '#18ffa3';
-            for (const start of [75, 395]) {
+            for (const start of [99, 372]) {
                 for (let i: number = 0; i < 6; i++) {
-                    context.fillRect(start + 12 * (i % 3), 12 + (i % 2) * 12, 12, 12);
+                    context.fillRect(start + 14 * (i % 3), 9 + (i % 2) * 15, 13, 14);
                 }
             }
         },
