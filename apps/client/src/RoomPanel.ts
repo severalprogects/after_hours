@@ -92,9 +92,13 @@ export class RoomPanel implements RoomView {
         );
         this.ready.textContent = this.confirmed ? 'Отменить готовность' : 'Я готов';
         this.ready.setAttribute('aria-pressed', String(this.confirmed));
-        this.status.textContent = room.players.every((member: Member): boolean => member.ready)
-            ? 'Все участники готовы.'
-            : 'Пригласи друзей по коду комнаты.';
+        const count: number = room.players.filter((member: Member): boolean => member.ready).length;
+        this.status.textContent =
+            count === room.players.length
+                ? 'Все участники готовы.'
+                : room.players.length === 1
+                  ? 'Пригласи друзей по коду комнаты.'
+                  : 'Готовы ' + count + ' из ' + room.players.length + '.';
     }
 
     private disable(disabled: boolean): void {

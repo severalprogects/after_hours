@@ -283,3 +283,8 @@ button:disabled {
     cursor: wait;
     opacity: 0.6;
 }
+@media (max-width: 700px) {
+    main:has(#active:not([hidden])) .art {
+        opacity: 0.33;
+    }
+}
