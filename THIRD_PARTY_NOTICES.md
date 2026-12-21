@@ -1,8 +1,17 @@
 # Сторонние компоненты и материалы
 
-В текущей версии репозитория нет поставляемых сторонних библиотек, моделей,
-текстур, шрифтов, музыки и звуков. Упомянутые в архитектуре технологии пока
-только выбраны для будущей реализации.
+Версии зависимостей зафиксированы в [package-lock.json](package-lock.json).
+[Сборщик уведомлений](tools/build/writeNotices.ts) копирует условия и авторские
+уведомления из установленных пакетов в `dist/client/THIRD_PARTY_NOTICES.txt`.
+
+| Компонент | Автор или проект | Условия и исходные файлы в npm |
+| --- | --- | --- |
+| [Zod](https://github.com/colinhacks/zod) 4.6.7 | Colin McDonnell и участники | MIT, `zod/LICENSE` |
+| [Babylon.js](https://github.com/BabylonJS/Babylon.js) 9.40.0 | Команда Babylon.js | Apache-2.0, `@babylonjs/core/license.md`, `NOTICE.md` и `@babylonjs/loaders/license.md` |
+| [Havok](https://www.npmjs.com/package/@babylonjs/havok) 1.3.14 | Babylon.js | MIT, `@babylonjs/havok/LICENSE` |
+
+Сетевой стенд использует Zod. Babylon.js и Havok сейчас загружаются в интеграционном
+тесте. Сторонних моделей, текстур, шрифтов, музыки и звуков в проекте пока нет.
 
 При добавлении компонента укажите его название, версию или путь, автора,
 источник, лицензию и место хранения обязательных уведомлений. Для ресурсов
