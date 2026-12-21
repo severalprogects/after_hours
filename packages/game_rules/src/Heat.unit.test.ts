@@ -79,3 +79,42 @@ test('Два участника финишируют до истечения т�
     expect(heat.race.finished).toBe(true);
     expect(heat.race.drivers.map((item: Driver): string => item.id)).toEqual(['b', 'a']);
 });
+
+function lastStraight(): Heat {
+    const heat: Heat = new Heat(prepareHeat('run', [driver, rival], 'pier'));
+    heat.loaded('a', 0);
+    heat.loaded('b', 0);
+    for (const car of heat.race.drivers) {
+        Object.assign(car, lane('pier', 0.999), { gate: GATES * LAPS - 1 });
+    }
+    return heat;
+}
+
+test('При равном времени финиша сохраняется порядок стартовой решётки', (): void => {
+    const heat: Heat = lastStraight();
+    const finish: Frame = frame(1, lane('pier', 0.001));
+    heat.move('b', finish, 61000);
+    heat.move('a', finish, 61000);
+    expect(heat.race.finished).toBe(true);
+    expect(
+        heat.race.drivers.map((car: Driver): [string, number | null] => [car.id, car.finishMs]),
+    ).toEqual([
+        ['a', 58000],
+        ['b', 58000],
+    ]);
+});
+
+test.each([
+    { delay: 29999, result: 87999 },
+    { delay: 30000, result: null },
+])(
+    'Пересечение финиша спустя $delay мс после лидера',
+    ({ delay, result }: { delay: number; result: number | null }): void => {
+        const heat: Heat = lastStraight();
+        const finish: Frame = frame(1, lane('pier', 0.001));
+        heat.move('a', finish, 61000);
+        heat.move('b', finish, 61000 + delay);
+        expect(heat.race.finished).toBe(true);
+        expect(heat.race.drivers[1]?.finishMs).toBe(result);
+    },
+);
