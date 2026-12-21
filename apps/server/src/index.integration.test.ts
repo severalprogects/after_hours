@@ -1,23 +1,60 @@
 import { SELF } from 'cloudflare:test';
-import { roomStatusSchema, type RoomStatus } from '@after-hours/protocol';
-import { expect, test } from 'vitest';
+import {
+    encode,
+    decodeEvent,
+    LOBBY_VERSION,
+    type Session,
+    type Lobby,
+    type EventData,
+    type Command,
+    type Refusal,
+} from '@after-hours/protocol';
+import type { Result } from '@after-hours/shared';
+import { expect, test, afterEach } from 'vitest';
 
-function connect(code: string): Promise<Response> {
-    return SELF.fetch('https://local.test/api/rooms/' + code, {
+const connections: WebSocket[] = [];
+afterEach((): void => {
+    for (const socket of connections.splice(0)) {
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.close(1000);
+        }
+    }
+});
+
+interface Client {
+    socket: WebSocket;
+    session: Session;
+    room: Lobby;
+}
+
+function fetchRoom(code?: string): Promise<Response> {
+    return SELF.fetch('https://local.test/api/rooms' + (code ? '/' + code : ''), {
         headers: { Upgrade: 'websocket' },
     });
 }
 
-function nextStatus(socket: WebSocket): Promise<RoomStatus> {
-    return new Promise<RoomStatus>(
-        (resolve: (data: RoomStatus) => void, reject: (error: unknown) => void): void => {
+async function open(code?: string): Promise<WebSocket> {
+    const response: Response = await fetchRoom(code);
+    const socket: WebSocket | null = response.webSocket;
+    if (!socket) {
+        throw new Error('Отклонено подключение ' + response.status);
+    }
+    socket.accept();
+    connections.push(socket);
+    return socket;
+}
+
+function next(socket: WebSocket): Promise<EventData> {
+    return new Promise<EventData>(
+        (resolve: (event: EventData) => void, reject: (error: Error) => void): void => {
             socket.addEventListener(
                 'message',
-                (event: MessageEvent): void => {
-                    try {
-                        resolve(roomStatusSchema.parse(JSON.parse(String(event.data))));
-                    } catch (error: unknown) {
-                        reject(error);
+                (message: MessageEvent): void => {
+                    const event: Result<EventData, Refusal> = decodeEvent(message.data);
+                    if (event.success) {
+                        resolve(event.data);
+                    } else {
+                        reject(new Error(event.error));
                     }
                 },
                 { once: true },
@@ -26,74 +63,87 @@ function nextStatus(socket: WebSocket): Promise<RoomStatus> {
     );
 }
 
-async function join(code: string, count: number): Promise<WebSocket> {
-    const response: Response = await connect(code);
-    expect(response.status).toBe(101);
-    const socket: WebSocket | null = response.webSocket;
-    if (!socket) {
-        throw new Error('Подключение отклонено.');
+async function state(socket: WebSocket): Promise<Lobby> {
+    const reply: EventData = await next(socket);
+    if (reply.type !== 'ROOM_STATE') {
+        throw new Error('Ожидалось состояние, получено ' + reply.type);
     }
-    const status: Promise<RoomStatus> = nextStatus(socket);
-    socket.accept();
-    expect(await status).toMatchObject({ code: code.slice(0, 6), count, capacity: 6 });
-    return socket;
+    return reply.room;
+}
+
+function send(socket: WebSocket, command: Command): Promise<EventData> {
+    const message: Promise<EventData> = next(socket);
+    socket.send(encode(command));
+    return message;
+}
+
+async function join(code?: string, session?: Session): Promise<Client> {
+    const socket: WebSocket = await open(code);
+    const reply: EventData = await send(
+        socket,
+        session ? { type: 'RESUME', session } : { type: 'JOIN', name: 'Пилот' },
+    );
+    if (reply.type !== 'SESSION') {
+        throw new Error('Ожидался сеанс, получено ' + JSON.stringify(reply));
+    }
+    const room: Lobby = await state(socket);
+    expect(room.code).toBe(reply.code);
+    return { socket, room, session: reply.session };
+}
+
+async function fill(count: number): Promise<Client> {
+    const host: Client = await join();
+    for (let index: number = 1; index < count; index++) {
+        const player: Client = await join(host.room.code);
+        expect(player.room.players).toHaveLength(index + 1);
+    }
+    return host;
 }
 
 test('Worker различает доступность, неверный код и отсутствие WebSocket', async (): Promise<void> => {
     const health: Response = await SELF.fetch('https://local.test/api/health');
-    expect(await health.json()).toEqual({ version: 1 });
-    expect((await connect('abc')).status).toBe(404);
+    expect(await health.json()).toEqual({ version: LOBBY_VERSION });
+    expect((await fetchRoom('abc')).status).toBe(404);
     expect((await SELF.fetch('https://local.test/api/rooms/TEST01')).status).toBe(426);
-    expect((await connect('TEST01')).status).toBe(404);
+    const socket: WebSocket = await open('TEST01');
+    expect(await send(socket, { type: 'JOIN', name: 'Гость' })).toEqual({
+        type: 'ERROR',
+        reason: 'ROOM_NOT_FOUND',
+    });
 });
 
 test('Комната сообщает о входе и выходе, коды изолированы', async (): Promise<void> => {
-    const host: WebSocket = await join('ROOM01?create=1', 1);
-    const independent: WebSocket = await join('ROOM02?create=1', 1);
-    expect((await connect('ROOM01?create=1')).status).toBe(409);
-    const joined: Promise<RoomStatus> = nextStatus(host);
-    const guest: WebSocket = await join('ROOM01', 2);
-    expect((await joined).count).toBe(2);
-    const left: Promise<RoomStatus> = nextStatus(host);
-    guest.close(1000);
-    expect((await left).count).toBe(1);
-    host.close(1000);
-    independent.close(1000);
+    const host: Client = await join();
+    const other: Client = await join();
+    expect(other.room.code).not.toBe(host.room.code);
+    const joined: Promise<Lobby> = state(host.socket);
+    const guest: Client = await join(host.room.code);
+    expect((await joined).players).toHaveLength(2);
+    const left: Promise<Lobby> = state(host.socket);
+    guest.socket.send(encode({ type: 'LEAVE' }));
+    expect((await left).players).toHaveLength(1);
+    expect(other.room.players).toHaveLength(1);
 });
 
 test('Шесть участников входят, седьмой получает отказ', async (): Promise<void> => {
-    const players: WebSocket[] = [await join('FULL01?create=1', 1)];
-    try {
-        for (let count: number = 2; count <= 6; count++) {
-            players.push(await join('FULL01', count));
-        }
-        const response: Response = await connect('FULL01');
-        expect(response.status).toBe(409);
-        expect(await response.text()).toBe('ROOM_FULL');
-    } finally {
-        for (const player of players) {
-            player.close(1000);
-        }
-    }
+    const host: Client = await fill(6);
+    expect(await send(await open(host.room.code), { type: 'JOIN', name: 'Гость' })).toEqual({
+        type: 'ERROR',
+        reason: 'ROOM_FULL',
+    });
 });
 
 test('Из двух одновременных заявок на последнее место проходит одна', async (): Promise<void> => {
-    const players: WebSocket[] = [await join('LAST01?create=1', 1)];
-    try {
-        for (let count: number = 2; count < 6; count++) {
-            players.push(await join('LAST01', count));
-        }
-        const replies: Response[] = await Promise.all([connect('LAST01'), connect('LAST01')]);
-        for (const reply of replies) {
-            if (reply.webSocket) {
-                reply.webSocket.accept();
-                players.push(reply.webSocket);
-            }
-        }
-        expect(replies.map((reply: Response): number => reply.status).sort()).toEqual([101, 409]);
-    } finally {
-        for (const player of players) {
-            player.close(1000);
-        }
-    }
+    const host: Client = await fill(5);
+    const sockets: WebSocket[] = await Promise.all([open(host.room.code), open(host.room.code)]);
+    const replies: EventData[] = await Promise.all(
+        sockets.map((socket: WebSocket): Promise<EventData> =>
+            send(socket, { type: 'JOIN', name: 'Пилот' }),
+        ),
+    );
+    expect(replies.map((reply: EventData): string => reply.type).sort()).toEqual([
+        'ERROR',
+        'SESSION',
+    ]);
+    expect(replies).toContainEqual({ type: 'ERROR', reason: 'ROOM_FULL' });
 });

@@ -46,7 +46,7 @@ export type EventData =
     | { type: 'ERROR'; reason: Refusal };
 
 const sessionSchema: z.ZodType<Session> = z.strictObject({ playerId: z.uuid(), token: z.uuid() });
-const codeSchema: z.ZodString = z.string().regex(/^[A-Z0-9]{6}$/u);
+export const roomCodeSchema: z.ZodString = z.string().regex(/^[A-Z0-9]{6}$/u);
 const memberSchema: z.ZodType<Member> = z.strictObject({
     id: z.uuid(),
     name: playerNameSchema,
@@ -55,7 +55,7 @@ const memberSchema: z.ZodType<Member> = z.strictObject({
 });
 const lobbySchema: z.ZodType<Lobby> = z
     .strictObject({
-        code: codeSchema,
+        code: roomCodeSchema,
         ownerId: z.uuid().nullable(),
         players: z.array(memberSchema),
         capacity: z.int().positive(),
@@ -80,7 +80,7 @@ export const commandSchema: z.ZodType<Command> = z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('LEAVE') }),
 ]);
 export const eventSchema: z.ZodType<EventData> = z.discriminatedUnion('type', [
-    z.strictObject({ type: z.literal('SESSION'), code: codeSchema, session: sessionSchema }),
+    z.strictObject({ type: z.literal('SESSION'), code: roomCodeSchema, session: sessionSchema }),
     z.strictObject({ type: z.literal('ROOM_STATE'), room: lobbySchema }),
     z.strictObject({
         type: z.literal('ERROR'),

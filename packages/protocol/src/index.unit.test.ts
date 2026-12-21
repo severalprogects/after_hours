@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { roomCodeSchema, roomStatusSchema, type RoomStatus } from './index';
+import { roomCodeSchema, decodeEvent, encode } from './index';
 
 test('Код содержит шесть заглавных латинских букв или цифр', (): void => {
     expect(roomCodeSchema.parse('ABC123')).toBe('ABC123');
@@ -9,16 +9,19 @@ test('Код содержит шесть заглавных латинских �
 });
 
 test('Повреждённые и несовместимые снимки отклоняются', (): void => {
-    const status: RoomStatus = { version: 1, code: 'ABC123', count: 1, capacity: 6 };
-    expect(roomStatusSchema.parse(status)).toEqual(status);
-    for (const change of [
-        { version: 2 },
-        { count: 0 },
-        { count: 7 },
-        { count: 2.5 },
-        { extra: true },
-        { code: '' },
+    const packet: string = encode({ type: 'ERROR', reason: 'ROOM_FULL' });
+    expect(decodeEvent(packet).success).toBe(true);
+    expect(decodeEvent(JSON.stringify({ version: 1, data: {} }))).toEqual({
+        success: false,
+        error: 'VERSION_MISMATCH',
+    });
+    for (const invalid of [
+        '{',
+        '',
+        JSON.stringify({ version: 2, data: { type: 'ROOM_STATE' } }),
+        true,
+        'x'.repeat(8193),
     ]) {
-        expect(roomStatusSchema.safeParse({ ...status, ...change }).success).toBe(false);
+        expect(decodeEvent(invalid)).toEqual({ success: false, error: 'INVALID_MESSAGE' });
     }
 });
