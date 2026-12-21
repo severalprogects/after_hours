@@ -4,7 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0a0b17" />
-        <title>After Hours · Проверка соединения</title>
+        <title>After Hours · Игровая комната</title>
     </head>
     <body>
         <main>
@@ -15,33 +15,45 @@
                 <div class="road"></div>
             </div>
             <section>
-                <div class="kicker">01 / Сетевой стенд</div>
-                <h1>After<br /><em>Hours</em></h1>
+                <div class="kicker">01 / Игровая комната</div>
+                <h1 id="title">After<br /><em>Hours</em></h1>
                 <form id="join">
-                    <button id="create" type="button">Создать комнату <span>↗</span></button>
-                    <div class="enter">
+                    <fieldset id="fields">
                         <input
-                            id="code"
-                            aria-label="Код комнаты"
-                            placeholder="Код комнаты"
-                            maxlength="6"
+                            id="nickname"
+                            placeholder="Твой ник"
+                            aria-label="Никнейм"
+                            autocomplete="nickname"
+                            maxlength="20"
                             required
-                            autocomplete="off"
-                            spellcheck="false"
                         />
-                        <button type="submit" class="secondary">Войти</button>
-                    </div>
+                        <button id="create" type="button">Создать комнату <span>↗</span></button>
+                        <div class="enter">
+                            <input
+                                id="code"
+                                aria-label="Код комнаты"
+                                placeholder="Код комнаты"
+                                maxlength="6"
+                                required
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                            <button type="submit" class="secondary">Войти</button>
+                        </div>
+                    </fieldset>
                 </form>
                 <div id="active" hidden>
                     <div class="stats">
                         <div>Код комнаты <strong id="key"></strong></div>
-                        <div>Подключения <strong id="count"></strong></div>
+                        <div>Участники <strong id="count"></strong></div>
                     </div>
+                    <ul id="members" aria-label="Участники комнаты"></ul>
+                    <button type="button" id="ready">Я готов</button>
                     <button id="leave" type="button" class="secondary">Выйти из комнаты</button>
                 </div>
-                <p role="status" id="status">Проверка WebSocket · до 6 участников</p>
+                <p role="status" id="status">До 6 участников · Без регистрации</p>
             </section>
-            <footer>Сборка для разработки <span>•</span> Без игрового заезда</footer>
+            <footer>After Hours <span>•</span> Версия для разработки</footer>
         </main>
         <script type="module" src="/src/main.ts"></script>
     </body>

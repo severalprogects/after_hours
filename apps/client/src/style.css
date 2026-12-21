@@ -225,3 +225,61 @@ footer {
         font-size: clamp(62px, 15vw, 90px);
     }
 }
+fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+#nickname {
+    margin-bottom: 12px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+#active .stats {
+    margin: 24px 0;
+}
+#key {
+    user-select: all;
+    letter-spacing: 0.12em;
+}
+#members {
+    padding: 0;
+    list-style: none;
+    margin: 0 0 24px;
+}
+#members li {
+    border-top: 1px solid #ffffff24;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0;
+    gap: 10px;
+}
+#members li div {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+#members span {
+    color: #c8c5d4;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+#members .confirmed span {
+    color: #77e6bd;
+}
+#members small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #ff957d;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+#leave {
+    margin-top: 10px;
+}
+button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
