@@ -1,0 +1,187 @@
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
+import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import type { TrackId, Pose } from '@after-hours/shared';
+import { TRACK_HALF_WIDTH, lane } from '@after-hours/game-rules';
+import { combine, type Palette } from '../graphics/Palette';
+import { asphalt, texture, lighting } from '../graphics/lighting';
+
+const SEGMENTS: number = 96;
+
+function road(palette: Palette, track: TrackId): void {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const uvs: number[] = [];
+    for (let index: number = 0; index <= SEGMENTS; index++) {
+        for (const side of [-1, 1]) {
+            const p: Pose = lane(track, index / SEGMENTS, side * TRACK_HALF_WIDTH);
+            positions.push(p.x, 0, p.z);
+            uvs.push((side + 1) / 2, index / 2);
+        }
+        const i: number = index * 2;
+        if (i > 0) {
+            indices.push(i - 2, i - 1, i, i - 1, i + 1, i);
+        }
+    }
+    const data: VertexData = new VertexData();
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    data.indices = indices;
+    data.positions = positions;
+    data.normals = normals;
+    data.uvs = uvs;
+    const mesh: Mesh = new Mesh('asphalt', palette.scene);
+    data.applyToMesh(mesh);
+    const material: StandardMaterial = palette.paint('+#ffffff');
+    material.backFaceCulling = false;
+    material.emissiveTexture = texture(palette.scene, 'asphalt', asphalt);
+    mesh.material = material;
+}
+
+function rails(palette: Palette, track: TrackId, parts: Mesh[]): void {
+    for (const side of [-1, 1]) {
+        for (let i: number = 0; i < SEGMENTS; i++) {
+            const a: Pose = lane(track, i / SEGMENTS, side * TRACK_HALF_WIDTH);
+            const b: Pose = lane(track, (i + 1) / SEGMENTS, side * TRACK_HALF_WIDTH);
+            const length: number = Math.hypot(a.x - b.x, a.z - b.z) + 0.14;
+            const x: number = (a.x + b.x) / 2;
+            const z: number = (a.z + b.z) / 2;
+            const angle: number = Math.atan2(b.x - a.x, b.z - a.z);
+            const barrier: Mesh = palette.box([0.45, 2.6, length], [x, 0.6, z], '#181527');
+            barrier.rotation.y = angle;
+            barrier.isVisible = false;
+            new PhysicsAggregate(
+                barrier,
+                PhysicsShapeType.BOX,
+                { mass: 0, friction: 0, restitution: 0.04 },
+                palette.scene,
+            );
+            const wall: Mesh = palette.box([0.46, 1.13, length], [x, 0.565, z], '#202337');
+            const strip: Mesh = palette.box(
+                [0.49, 0.105, length],
+                [x, 1.05, z],
+                side < 0 ? '+#ff4979' : '+#4edafa',
+            );
+            wall.rotation.y = angle;
+            strip.rotation.y = angle;
+            parts.push(wall, strip);
+        }
+    }
+}
+
+function windowsMaterial(palette: Palette): StandardMaterial {
+    const windows: StandardMaterial = palette.paint('+#fefeff');
+    windows.emissiveTexture = texture(
+        palette.scene,
+        'windows',
+        (context: CanvasRenderingContext2D): void => {
+            context.fillStyle = '#101328';
+            context.fillRect(0, 0, 512, 512);
+            for (let y: number = 0; y < 24; y++) {
+                for (let x: number = 0; x < 14; x++) {
+                    const n: number = Math.sin(x * 31 + y * 71 + x * y);
+                    context.fillStyle =
+                        n > 0.92
+                            ? '#ffd6a1'
+                            : n > 0.5
+                              ? '#8485c1'
+                              : n > 0.27
+                                ? '#34466a'
+                                : '#191e35';
+                    context.fillRect(x * 37 + 4, y * 22 + 3, 23, 9);
+                }
+            }
+        },
+    );
+    return windows;
+}
+function city(palette: Palette, track: TrackId, parts: Mesh[]): void {
+    const windows: StandardMaterial = windowsMaterial(palette);
+    for (let i: number = 0; i < 90; i++) {
+        const p: Pose = lane(track, i / 90, i % 2 ? -29 - (i % 11) * 4 : 29);
+        const height: number = 8 + Math.abs(Math.sin(i * 73)) * 48;
+        const building: Mesh = palette.box(
+            [14, height, 13],
+            [p.x, height / 2 - 0.2, p.z],
+            '#0d122a',
+        );
+        building.material = windows;
+        building.rotation.y = p.yaw;
+        parts.push(building);
+        if (i % 4 === 1) {
+            parts.push(palette.box([14.2, 0.38, 13.2], [p.x, height, p.z], '+#ea4d83'));
+        }
+    }
+}
+
+function streetLights(palette: Palette, track: TrackId, parts: Mesh[]): void {
+    for (let i: number = 0; i < 32; i++) {
+        for (const side of [-1, 1]) {
+            const post: Pose = lane(track, i / 32, side * 10.5);
+            const arm: Pose = lane(track, i / 32, side * 8.7);
+            parts.push(palette.box([0.19, 7, 0.19], [post.x, 3.5, post.z], '#141729'));
+            const lamp: Mesh = palette.box([3.8, 0.18, 0.32], [arm.x, 7, arm.z], '+#ffdc9c');
+            lamp.rotation.y = arm.yaw;
+            parts.push(lamp);
+            if (i % 3 === 1) {
+                const sign: Mesh = palette.box(
+                    [1.55, 3.4, 0.22],
+                    [post.x, 4, post.z],
+                    side < 0 ? '+#f0487a' : '+#3eccff',
+                );
+                sign.rotation.y = post.yaw;
+                parts.push(sign);
+            }
+        }
+    }
+}
+
+/** Использует одинаковую линию трассы для видимых бортов и статических тел Havok. */
+export function buildTrack(palette: Palette, track: TrackId): void {
+    lighting(palette.scene);
+    road(palette, track);
+    const parts: Mesh[] = [];
+    rails(palette, track, parts);
+    streetLights(palette, track, parts);
+    city(palette, track, parts);
+    parts.push(palette.box([700, 0.12, 700], [0, -0.15, 0], '#11152b'));
+    for (const side of [-1, 1]) {
+        parts.push(palette.box([0.44, 7, 0.52], [side * 9.64, 3.5, 0], '#17172b'));
+    }
+    parts.push(palette.box([20, 0.23, 0.6], [0, 5.7, 0], '+#ff6845'));
+    for (let i: number = 0; i < 38; i++) {
+        for (let row: number = 0; row < 2; row++) {
+            parts.push(
+                palette.box(
+                    [0.5, 0.018, 0.5],
+                    [i / 2 - 9.25, 0.01, row * 0.5],
+                    (i + row) % 2 ? '+#f8f8f2' : '+#0f0f18',
+                ),
+            );
+        }
+    }
+    for (const mesh of combine(parts)) {
+        mesh.freezeWorldMatrix();
+    }
+    buildBanner(palette);
+}
+function buildBanner(palette: Palette): void {
+    const banner: Mesh = palette.box([19.9, 1.66, 0.48], [0, 6.64, 0], '#0d0c21');
+    const title: StandardMaterial = palette.paint('+#fffefe');
+    title.emissiveTexture = texture(
+        palette.scene,
+        'title',
+        (context: CanvasRenderingContext2D): void => {
+            context.fillStyle = '#09091c';
+            context.fillRect(0, 0, 512, 512);
+            context.fillStyle = '#fff3e4';
+            context.font = 'italic 1000 44px sans-serif';
+            context.textAlign = 'center';
+            context.scale(1, 10);
+            context.fillText('AFTER HOURS', 256, 42);
+        },
+    );
+    banner.material = title;
+}
