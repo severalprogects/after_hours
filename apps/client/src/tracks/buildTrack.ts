@@ -85,11 +85,11 @@ function windowsMaterial(palette: Palette): StandardMaterial {
                 for (let x: number = 0; x < 14; x++) {
                     const n: number = Math.sin(x * 31 + y * 71 + x * y);
                     context.fillStyle =
-                        n > 0.92
+                        n > 0.982
                             ? '#f6f7ff'
-                            : n > 0.5
+                            : n > 0.89
                               ? '#8ea2fa'
-                              : n > 0.27
+                              : n > 0.74
                                 ? '#4350a4'
                                 : '#12183b';
                     context.fillRect(x * 37 + 4, y * 22 + 3, 23, 9);
@@ -124,7 +124,7 @@ function streetLights(palette: Palette, track: TrackId, parts: Mesh[]): void {
             const post: Pose = lane(track, i / 32, side * 10.5);
             const arm: Pose = lane(track, i / 32, side * 8.7);
             parts.push(palette.box([0.19, 7, 0.19], [post.x, 3.5, post.z], '#141729'));
-            const lamp: Mesh = palette.box([3.8, 0.18, 0.32], [arm.x, 7, arm.z], '+#bbd7ff');
+            const lamp: Mesh = palette.box([3.8, 0.18, 0.32], [arm.x, 7, arm.z], '+#eff3ff');
             lamp.rotation.y = arm.yaw;
             parts.push(lamp);
             if (i % 3 === 1) {
@@ -152,7 +152,7 @@ export function buildTrack(palette: Palette, track: TrackId): void {
     for (const side of [-1, 1]) {
         parts.push(palette.box([0.44, 7, 0.52], [side * 9.64, 3.5, 0], '#17172b'));
     }
-    parts.push(palette.box([20, 0.23, 0.6], [0, 5.7, 0], '+#40ffbc'));
+    parts.push(palette.box([20, 0.23, 0.6], [0, 4.5, 0], '+#40ffbc'));
     for (let i: number = 0; i < 38; i++) {
         for (let row: number = 0; row < 2; row++) {
             parts.push(
@@ -170,7 +170,7 @@ export function buildTrack(palette: Palette, track: TrackId): void {
     buildBanner(palette);
 }
 function buildBanner(palette: Palette): void {
-    const banner: Mesh = palette.box([19.9, 1.45, 0.48], [0, 6.53, 0], '#0d0c21');
+    const banner: Mesh = palette.box([19.9, 1.45, 0.48], [0, 5.29, 0], '#0d0c21');
     const title: StandardMaterial = palette.paint('+#fffefe');
     title.emissiveColor.set(0, 0, 0);
     title.emissiveTexture = texture(
@@ -179,11 +179,17 @@ function buildBanner(palette: Palette): void {
         (context: CanvasRenderingContext2D): void => {
             context.fillStyle = '#09091c';
             context.fillRect(0, 0, 512, 512);
-            context.fillStyle = '#fff3e4';
-            context.font = 'italic 1000 44px sans-serif';
+            context.fillStyle = '#f6f7ff';
+            context.font = 'italic 40px Grid, monospace';
             context.textAlign = 'center';
             context.scale(1, 10);
-            context.fillText('AFTER HOURS', 256, 42);
+            context.fillText('START', 256, 40);
+            context.fillStyle = '#18ffa3';
+            for (const start of [75, 395]) {
+                for (let i: number = 0; i < 6; i++) {
+                    context.fillRect(start + 12 * (i % 3), 12 + (i % 2) * 12, 12, 12);
+                }
+            }
         },
     );
     banner.material = title;

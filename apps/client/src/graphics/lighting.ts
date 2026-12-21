@@ -20,6 +20,7 @@ export function texture(scene: Scene, name: string, paint: Painter): DynamicText
     const result: DynamicTexture = new DynamicTexture(name, canvas, scene, true);
     paint(context);
     result.update();
+    result.updateSamplingMode(1);
     return result;
 }
 
@@ -52,18 +53,38 @@ export function lighting(scene: Scene): void {
 function lightStreet(scene: Scene): void {
     const ambient: HemisphericLight = new HemisphericLight('night', new Vector3(0, 1, 0), scene);
     ambient.diffuse = Color3.FromHexString('#c2caff');
-    ambient.groundColor = Color3.FromHexString('#6f539b');
+    ambient.groundColor = Color3.FromHexString('#4842a3');
     ambient.intensity = 0.92;
     const key: DirectionalLight = new DirectionalLight(
         'street',
         new Vector3(-0.7, -1, 0.35),
         scene,
     );
-    key.diffuse = Color3.FromHexString('#ffd5af');
+    key.diffuse = Color3.FromHexString('#c6d9ff');
     key.intensity = 1.05;
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogColor = Color3.FromHexString('#233a85');
     scene.fogDensity = 0.005;
+}
+
+function reflections(ctx: CanvasRenderingContext2D): void {
+    const ink: string[] = ['#7440ff', '#7595ff', '#b4d2ff', '#16ffa3', '#97bcff'];
+    for (let i: number = 0; i < 5; i++) {
+        const x: number = [52, 100, 219, 423, 470][i] ?? 0;
+        ctx.fillStyle = ink[i] ?? '#9badff';
+        for (let row: number = 0; row < 125; row++) {
+            const noise: number = Math.sin(row * 34 + i * 50);
+            const span: number = 0.5 + Math.sin(row * 0.05 + i) * 0.45;
+            ctx.globalAlpha = span * (noise > 0.5 ? 0.69 : 0.12);
+            ctx.fillRect(
+                x + Math.round(noise * 7),
+                row * 4,
+                Math.round(1 + span * (i === 2 ? 5 : 16)),
+                2 + (row % 2),
+            );
+        }
+    }
+    ctx.globalAlpha = 1;
 }
 
 /** Отражения неоновых ограждений и разметка на повторяемом участке асфальта. */
@@ -80,7 +101,8 @@ export function asphalt(context: CanvasRenderingContext2D): void {
         context.fillStyle = i % 2 ? '#ffffff0c' : '#00000017';
         context.fillRect((i * 127) % 512, (i * i * 13 + i * 83) % 509, 1 + (i % 3), 2 + (i % 8));
     }
-    context.fillStyle = '#fff0ca';
+    reflections(context);
+    context.fillStyle = '#dee9ff';
     for (const x of [18, 489]) {
         context.fillRect(x, 0, 5, 512);
     }

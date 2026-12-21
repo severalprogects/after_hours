@@ -61,8 +61,14 @@ export class DriveWorld {
         const module: Awaited<ReturnType<typeof HavokPhysics>> = await HavokPhysics({
             locateFile: (): string => wasm,
         });
-        const engine: Engine = new Engine(options.canvas, true, { preserveDrawingBuffer: false });
-        engine.setHardwareScalingLevel(Math.max(1, options.canvas.clientWidth / 1600));
+        const engine: Engine = new Engine(options.canvas, false, { preserveDrawingBuffer: false });
+        engine.setHardwareScalingLevel(
+            Math.max(
+                1,
+                options.canvas.clientHeight /
+                    (localStorage.getItem('after_hours.resolution') === 'high' ? 540 : 320),
+            ),
+        );
         let world: DriveWorld | undefined;
         try {
             world = new DriveWorld(engine, new HavokPlugin(false, module), options);
