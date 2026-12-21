@@ -1,5 +1,5 @@
 :root {
-    background: #090a16;
+    background: #050b24;
     color: #faf7f7;
     font:
         16px system-ui,
@@ -37,7 +37,7 @@ footer,
     width: 36px;
     height: 18px;
     transform: skew(-25deg);
-    background: repeating-linear-gradient(90deg, #ff7154 0 8px, transparent 8px 12px);
+    background: repeating-linear-gradient(90deg, #53f5bb 0 8px, transparent 8px 12px);
 }
 .art {
     position: absolute;
@@ -45,11 +45,11 @@ footer,
     z-index: -2;
     background: radial-gradient(
         ellipse at 73% 54%,
-        #fe7146 0,
-        #842447 13%,
-        #34204a 32%,
-        #141631 53%,
-        #080916 86%
+        #7352da 0,
+        #293184 13%,
+        #131955 32%,
+        #080f31 53%,
+        #03071b 86%
     );
     overflow: hidden;
 }
@@ -57,7 +57,7 @@ footer,
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #080916 1%, #080916cc 27%, transparent 63%);
+    background: linear-gradient(90deg, #03071b 1%, #03071bcc 27%, transparent 63%);
 }
 .sun {
     position: absolute;
@@ -67,7 +67,7 @@ footer,
     width: min(32vw, 48vh);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: linear-gradient(#ffdb89, #ff7547 53%, #ed4978);
+    background: linear-gradient(#fafeff, #b6c5ff 53%, #6a63f2);
     mask:
         linear-gradient(#000 42%, transparent 42%),
         repeating-linear-gradient(#000 0 7%, transparent 7% 8%);
@@ -77,7 +77,7 @@ footer,
     top: 38%;
     width: 100%;
     height: 24%;
-    background: linear-gradient(180deg, #342041, #140f23);
+    background: linear-gradient(180deg, #141d56, #070b28);
     clip-path: polygon(
         0 0,
         30% 20%,
@@ -101,7 +101,7 @@ footer,
     width: 100%;
     height: 42%;
     top: 60%;
-    background: linear-gradient(180deg, #26122a, #080916 58%);
+    background: linear-gradient(180deg, #131940, #03071b 58%);
 }
 .road:before,
 .road:after {
@@ -109,13 +109,13 @@ footer,
     position: absolute;
     inset: 0;
     clip-path: polygon(72% 0, 74% 0, 112% 100%, 22% 100%);
-    background: linear-gradient(180deg, #df5179, #522651 54%, #121123);
+    background: linear-gradient(180deg, #63fcc2, #4246bf 54%, #141431);
 }
 .road:after {
     clip-path: polygon(72.1% 0, 73.9% 0, 110% 100%, 24% 100%);
     background:
-        linear-gradient(175deg, #ee755088, transparent 32%),
-        repeating-conic-gradient(from 178deg at 73% -2%, #151229 0 16deg, #93465a 16deg 16.5deg);
+        linear-gradient(175deg, #525aff88, transparent 32%),
+        repeating-conic-gradient(from 178deg at 73% -2%, #101638 0 16deg, #5359b5 16deg 16.5deg);
 }
 section {
     max-width: 370px;
@@ -123,7 +123,7 @@ section {
     margin: 42px 0 16px;
 }
 .kicker {
-    color: #ff9372;
+    color: #61ffca;
 }
 h1 {
     font:
@@ -134,7 +134,7 @@ h1 {
     text-transform: uppercase;
 }
 em {
-    color: #ff765d;
+    color: #a39cff;
 }
 button,
 input {
@@ -145,7 +145,7 @@ input {
     font-weight: 700;
 }
 button {
-    background: #ff795e;
+    background: #53f5bb;
     border: 0;
     color: #120d19;
     cursor: pointer;
@@ -218,8 +218,8 @@ footer {
     }
     .art:after {
         background:
-            linear-gradient(90deg, #090a16dd, transparent),
-            linear-gradient(transparent 25%, #090a1688 55%, #090a16);
+            linear-gradient(90deg, #050b24dd, transparent),
+            linear-gradient(transparent 25%, #050b2488 55%, #050b24);
     }
     h1 {
         font-size: clamp(62px, 15vw, 90px);
@@ -266,13 +266,13 @@ fieldset {
     flex-shrink: 0;
 }
 #members .confirmed span {
-    color: #77e6bd;
+    color: #57f9bc;
 }
 #members small {
     display: block;
     margin-top: 4px;
     font-size: 11px;
-    color: #ff957d;
+    color: #61ffca;
     text-transform: uppercase;
     letter-spacing: 0.1em;
 }

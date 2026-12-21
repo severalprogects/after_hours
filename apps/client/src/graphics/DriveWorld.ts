@@ -144,8 +144,8 @@ export class DriveWorld {
         this.heading += Math.atan2(Math.sin(delta), Math.cos(delta)) * smoothing;
         const sin: number = Math.sin(this.heading);
         const cos: number = Math.cos(this.heading);
-        const gap: number = 8.6 + Math.abs(pose.speed) * 0.026;
-        this.camera.position.set(pose.x - sin * gap, 3.65, pose.z - cos * gap);
-        this.camera.setTarget(new Vector3(pose.x + sin * 6, 0.9, pose.z + cos * 6));
+        const gap: number = 7.15 + Math.abs(pose.speed) * 0.035;
+        this.camera.position.set(pose.x - sin * gap, 3.1, pose.z - cos * gap);
+        this.camera.setTarget(new Vector3(pose.x + sin * 6, 1.28, pose.z + cos * 6));
     }
 }

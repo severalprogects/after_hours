@@ -87,8 +87,8 @@ function trim(palette: Palette, body: Mesh[], paint: string): void {
             ...wheel(palette, [side * 0.89, -0.25, -1.42]),
         );
         body.push(
-            palette.box([0.53, 0.125, 0.1], [0.57 * side, 0.04, -2.228], '+#ff163a'),
-            palette.box([0.43, 0.036, 0.02], [0.58 * side, 0.055, -2.284], '+#ffbc85'),
+            palette.box([0.53, 0.125, 0.1], [0.57 * side, 0.04, -2.228], '+#fe374d'),
+            palette.box([0.43, 0.036, 0.02], [0.58 * side, 0.055, -2.284], '+#fff7f6'),
             palette.box([0.48, 0.11, 0.13], [0.55 * side, 0.065, 2.105], '+#baffff'),
             palette.box([0.22, 0.096, 0.18], [0.99 * side, 0.33, 0.43], paint),
             palette.box([0.16, 0.103, 0.19], [0.64 * side, -0.344, -2.21], '#838596'),
@@ -98,10 +98,11 @@ function trim(palette: Palette, body: Mesh[], paint: string): void {
 /** Временные кузова для проверки габаритов, камеры и движения по трассе. */
 export function buildCar(palette: Palette, car: CarId): Mesh {
     const coupe: boolean = car === 'pulse';
-    const paint: string = coupe ? '#ff5e33' : '#35dbcc';
+    const paint: string = coupe ? '#434eea' : '#13c99e';
     const root: Mesh = palette.box([1.93, 1.1, 4.34], [0, 0.6, 0], '#131321');
     root.isVisible = false;
     const body: Mesh[] = bodywork(palette, paint, coupe);
+    body.push(palette.box([2.1, 0.012, 4.43], [0, -0.57, 0], '+#09091c'));
     trim(palette, body, paint);
     if (coupe) {
         body.push(palette.box([1.94, 0.07, 0.32], [0, 0.47, -1.95], '#171527'));

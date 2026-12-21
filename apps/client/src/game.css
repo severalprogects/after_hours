@@ -82,7 +82,7 @@ body:has(#game:not([hidden])) {
 #results {
     display: grid;
     place-items: center;
-    background: radial-gradient(ellipse at 80% 120%, #963758, #141329 65%);
+    background: radial-gradient(ellipse at 80% 120%, #433492, #141329 65%);
     font-size: 20px;
 }
 #hud {
@@ -143,7 +143,7 @@ body:has(#game:not([hidden])) {
 }
 #remaining {
     top: 12%;
-    color: #ffb97c;
+    color: #56ffc4;
     font-size: 22px;
 }
 .gauge {
@@ -166,7 +166,7 @@ body:has(#game:not([hidden])) {
     margin-top: 12px;
     transform: skew(-22deg);
     height: 6px;
-    background: repeating-linear-gradient(90deg, #ff7458 0 14px, transparent 14px 18px);
+    background: repeating-linear-gradient(90deg, #4ff6b7 0 14px, transparent 14px 18px);
 }
 #map {
     position: absolute;
@@ -210,7 +210,7 @@ h2 {
     border-top: 1px solid #ffffff35;
 }
 #standings span {
-    color: #ff9275;
+    color: #67ffce;
 }
 @media (pointer: coarse), (max-width: 700px) {
     .touch {

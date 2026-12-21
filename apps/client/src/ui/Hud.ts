@@ -97,7 +97,7 @@ export class Hud {
         for (const driver of race.drivers) {
             const self: boolean = driver.id === this.id;
             const p: Point = self ? pose : driver;
-            ctx.fillStyle = self ? '#ff7458' : '#fff';
+            ctx.fillStyle = self ? '#4ff6b7' : '#fff';
             ctx.beginPath();
             ctx.arc(
                 160 + (p.x - this.offset) * 0.78,
