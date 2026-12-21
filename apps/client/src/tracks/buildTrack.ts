@@ -1,3 +1,4 @@
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
@@ -34,11 +35,18 @@ function road(palette: Palette, track: TrackId): void {
     data.uvs = uvs;
     const mesh: Mesh = new Mesh('asphalt', palette.scene);
     data.applyToMesh(mesh);
+    mesh.material = roadMaterial(palette);
+}
+
+function roadMaterial(palette: Palette): StandardMaterial {
     const material: StandardMaterial = palette.paint('+#ffffff');
     material.backFaceCulling = false;
     material.emissiveColor.set(0, 0, 0);
-    material.emissiveTexture = texture(palette.scene, 'asphalt', asphalt);
-    mesh.material = material;
+    const surface: Texture = texture(palette.scene, 'asphalt', asphalt);
+    surface.wrapV = Texture.WRAP_ADDRESSMODE;
+    surface.updateSamplingMode(Texture.NEAREST_NEAREST_MIPLINEAR);
+    material.emissiveTexture = surface;
+    return material;
 }
 
 function rails(palette: Palette, track: TrackId, parts: Mesh[]): void {
