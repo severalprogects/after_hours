@@ -34,7 +34,6 @@ export class RaceScreen {
 
     /** Только новый идентификатор требует загрузки сцены. */
     public show(race: RaceState, id: string, owner: boolean): void {
-        element('game').hidden = false;
         this.id = id;
         if (race.finished) {
             this.close();
@@ -50,6 +49,7 @@ export class RaceScreen {
         this.race = race;
         this.seq = race.drivers.find((d: Driver): boolean => d.id === id)?.seq ?? 0;
         element('game').hidden = false;
+        element('menu').inert = true;
         element('hud').hidden = true;
         element('loading').hidden = false;
         element('loading').textContent = 'Загружаем трассу…';
@@ -93,6 +93,7 @@ export class RaceScreen {
         this.race = null;
         element('results').hidden = true;
         element('game').hidden = true;
+        element('menu').inert = false;
         element('hud').hidden = true;
         element('loading').hidden = true;
     }
@@ -159,6 +160,7 @@ export class RaceScreen {
 
     private results(race: RaceState, owner: boolean): void {
         element('game').hidden = false;
+        element('menu').inert = true;
         element('results').hidden = false;
         element('rematch').hidden = !owner;
         element('await-owner').hidden = owner;

@@ -227,7 +227,19 @@ h2 {
 #hud {
     background: linear-gradient(#00032370, transparent 18%, transparent 72%, #03062799);
 }
+body:has(#results:not([hidden])) #game {
+    background: transparent;
+}
+body:has(#results:not([hidden])) :is(#scene, main section, #track-view, #notice) {
+    visibility: hidden;
+}
+#results {
+    justify-items: start;
+    padding: 6vh 6vw;
+    background: linear-gradient(90deg, #02072bba 0%, transparent 65%);
+}
 #results article {
+    width: min(490px, 46vw);
     padding: 28px;
     border: 3px solid #8271ff;
     background: #02072bdc;
