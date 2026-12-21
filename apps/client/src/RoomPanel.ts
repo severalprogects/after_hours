@@ -9,6 +9,7 @@ import {
 import { RoomConnection, type RoomView } from './network/RoomConnection';
 
 const messages: Record<Refusal | 'LEFT' | 'OFFLINE', string> = {
+    RACE_BUSY: 'В комнате уже идёт заезд. Дождись возвращения в лобби.',
     ROOM_NOT_FOUND: 'Комната не найдена. Проверь код приглашения.',
     ROOM_FULL: 'Комната заполнена. Все шесть мест заняты.',
     INVALID_SESSION: 'Сеанс истёк. Войди в комнату заново.',

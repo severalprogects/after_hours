@@ -152,7 +152,7 @@ test('Повтор входа не создаёт место, обрыв сох�
     const host: Client = await join();
     const guest: Client = await join(host.room.code);
     const duplicate: EventData = await send(guest.socket, { type: 'JOIN', name: 'Повтор' });
-    expect(duplicate).toEqual({ type: 'ROOM_STATE', room: guest.room });
+    expect(duplicate).toMatchObject({ type: 'ROOM_STATE', room: guest.room });
     const waiting: Promise<Lobby> = state(guest.socket);
     host.socket.send(encode({ type: 'PLAYER_READY', ready: true }));
     const ready: Lobby = await waiting;

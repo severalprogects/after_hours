@@ -18,7 +18,7 @@ test('Повреждённые и несовместимые снимки отк
     for (const invalid of [
         '{',
         '',
-        JSON.stringify({ version: 2, data: { type: 'ROOM_STATE' } }),
+        JSON.stringify({ version: 3, data: { type: 'ROOM_STATE' } }),
         true,
         'x'.repeat(8193),
     ]) {

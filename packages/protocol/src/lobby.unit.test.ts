@@ -19,7 +19,9 @@ test('Вход проверяет ник и запрещает клиенту н
 test('В снимке не может быть чужих ключей, дубликатов или отключённого владельца', (): void => {
     const id: string = crypto.randomUUID();
     const player: Record<string, unknown> = { id, name: 'Водитель', ready: true, connected: true };
-    const valid: { type: string; room: Record<string, unknown> } = {
+    const valid: Record<string, unknown> & { room: Record<string, unknown> } = {
+        at: 1000,
+        game: { track: 'pier', choices: {}, race: null },
         type: 'ROOM_STATE',
         room: { code: 'MX1000', ownerId: id, capacity: 6, players: [player] },
     };

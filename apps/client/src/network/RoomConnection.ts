@@ -9,7 +9,7 @@ import {
 } from '@after-hours/protocol';
 import type { Result } from '@after-hours/shared';
 
-const STORAGE_KEY: string = 'after_hours.session.v2';
+const STORAGE_KEY: string = 'after_hours.session.v3';
 const OPEN_TIMEOUT_MS: number = 7000;
 type Credentials = Extract<EventData, { type: 'SESSION' }>;
 
@@ -137,6 +137,9 @@ export class RoomConnection {
         if (event.type === 'SESSION') {
             this.session = event;
             sessionStorage.setItem(STORAGE_KEY, encode(event));
+            return;
+        }
+        if (event.type !== 'ROOM_STATE') {
             return;
         }
         if (!this.session || this.session.code !== event.room.code) {

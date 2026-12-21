@@ -9,3 +9,4 @@ export {
 } from './lobby';
 export type { Lobby, Member, Session, Command, EventData, Refusal } from './lobby';
 export * from './decode';
+export type { Match, RaceCommand } from './racing';

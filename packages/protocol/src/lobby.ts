@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { racingCommands, raceSchema, matchSchema, type Match, type RaceCommand } from './racing';
+import type { RaceState } from '@after-hours/shared';
 
-export const LOBBY_VERSION: number = 2;
+export const LOBBY_VERSION: number = 3;
 export const playerNameSchema: z.ZodString = z
     .string()
     .trim()
@@ -28,6 +30,7 @@ export interface Lobby {
     readonly capacity: number;
 }
 export type Refusal =
+    | 'RACE_BUSY'
     | 'ROOM_NOT_FOUND'
     | 'ROOM_FULL'
     | 'INVALID_SESSION'
@@ -36,13 +39,16 @@ export type Refusal =
     | 'SESSION_REPLACED'
     | 'TIMEOUT';
 export type Command =
+    | RaceCommand
     | { type: 'JOIN'; name: string }
     | { type: 'RESUME'; session: Session }
     | { type: 'PLAYER_READY'; ready: boolean }
     | { type: 'LEAVE' };
 export type EventData =
     | { type: 'SESSION'; session: Session; code: string }
-    | { type: 'ROOM_STATE'; room: Lobby }
+    | { type: 'ROOM_STATE'; room: Lobby; game: Match; at: number }
+    | { type: 'FRAME'; race: RaceState; at: number; correct: boolean }
+    | { type: 'PONG'; time: number; at: number }
     | { type: 'ERROR'; reason: Refusal };
 
 const sessionSchema: z.ZodType<Session> = z.strictObject({ playerId: z.uuid(), token: z.uuid() });
@@ -73,7 +79,8 @@ const lobbySchema: z.ZodType<Lobby> = z
         );
     });
 
-export const commandSchema: z.ZodType<Command> = z.discriminatedUnion('type', [
+export const commandSchema: z.ZodType<Command> = z.union([
+    racingCommands,
     z.strictObject({ type: z.literal('JOIN'), name: playerNameSchema }),
     z.strictObject({ type: z.literal('RESUME'), session: sessionSchema }),
     z.strictObject({ type: z.literal('PLAYER_READY'), ready: z.boolean() }),
@@ -81,10 +88,23 @@ export const commandSchema: z.ZodType<Command> = z.discriminatedUnion('type', [
 ]);
 export const eventSchema: z.ZodType<EventData> = z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('SESSION'), code: roomCodeSchema, session: sessionSchema }),
-    z.strictObject({ type: z.literal('ROOM_STATE'), room: lobbySchema }),
+    z.strictObject({
+        type: z.literal('ROOM_STATE'),
+        room: lobbySchema,
+        game: matchSchema,
+        at: z.int(),
+    }),
+    z.strictObject({
+        type: z.literal('FRAME'),
+        race: raceSchema,
+        at: z.int(),
+        correct: z.boolean(),
+    }),
+    z.strictObject({ type: z.literal('PONG'), time: z.int(), at: z.int() }),
     z.strictObject({
         type: z.literal('ERROR'),
         reason: z.enum([
+            'RACE_BUSY',
             'ROOM_NOT_FOUND',
             'ROOM_FULL',
             'INVALID_SESSION',
