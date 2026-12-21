@@ -2,6 +2,7 @@ import { RaceScreen } from './ui/RaceScreen';
 import { element } from './ui/element';
 import type { Command, Match } from '@after-hours/protocol';
 import type { RaceState } from '@after-hours/shared';
+import { Menu } from './ui/Menu';
 import { readiness } from './ui/readiness';
 import {
     playerNameSchema,
@@ -41,9 +42,16 @@ export class RoomPanel implements RoomView {
     private readonly track: HTMLSelectElement = element('track');
     private readonly launch: HTMLButtonElement = element('launch');
     private confirmed: boolean = false;
+    private readonly menu: Menu = new Menu();
+    private entered: string | null = null;
 
     /** Связывает форму с сетевой комнатой и восстанавливает вкладку. */
     public start(): void {
+        this.menu.start();
+        this.setupChoices();
+        this.setupForm();
+    }
+    private setupChoices(): void {
         this.car.onchange = (): void =>
             this.connection.send({
                 type: 'SELECT_CAR',
@@ -56,6 +64,8 @@ export class RoomPanel implements RoomView {
             });
         this.launch.onclick = (): void => this.connection.send({ type: 'START' });
         element('exit').onclick = (): void => this.connection.leave();
+    }
+    private setupForm(): void {
         this.name.value = localStorage.getItem('after_hours.nickname') ?? '';
         element('create').onclick = (): void => this.enter(true);
         this.form.onsubmit = (event: SubmitEvent): void => {
@@ -85,9 +95,11 @@ export class RoomPanel implements RoomView {
     public failed(reason: Refusal | 'OFFLINE' | 'LEFT'): void {
         this.disable(false);
         this.screen.close();
+        this.menu.open('join');
+        this.entered = null;
         this.active.hidden = true;
         this.form.hidden = false;
-        element('title').hidden = false;
+        element('title').hidden = true;
         this.status.textContent = messages[reason];
     }
 
@@ -98,7 +110,21 @@ export class RoomPanel implements RoomView {
             return;
         }
         this.screen.close();
+        if (this.entered !== id) {
+            this.entered = id;
+            this.menu.open('active');
+            if (!game.choices[id] && this.menu.selected !== 'pulse') {
+                this.connection.send({ type: 'SELECT_CAR', car: this.menu.selected });
+            }
+        }
         this.car.value = game.choices[id] ?? 'pulse';
+        this.menu.choose(game.choices[id] ?? 'pulse');
+        this.menu.map(game.track);
+        this.updateControls(room, id, game);
+        this.disable(false);
+        this.renderRoster(room, id);
+    }
+    private updateControls(room: Lobby, id: string, game: Match): void {
         this.track.value = game.track;
         this.track.disabled = room.ownerId !== id;
         this.launch.hidden = room.ownerId !== id;
@@ -106,8 +132,6 @@ export class RoomPanel implements RoomView {
         this.launch.disabled = !room.players.every(
             (member: Member): boolean => member.connected && member.ready,
         );
-        this.disable(false);
-        this.renderRoster(room, id);
     }
 
     private renderRoster(room: Lobby, id: string): void {
