@@ -19,3 +19,5 @@ export const roomStatusSchema: z.ZodType<RoomStatus> = z
         capacity: z.int().positive(),
     })
     .refine((value: RoomStatus): boolean => value.count <= value.capacity);
+
+export * from './lobby';
